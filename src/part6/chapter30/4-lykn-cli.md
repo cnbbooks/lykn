@@ -19,6 +19,7 @@ Commands:
   link     Point a dependency at a local build for development
   unlink   Remove a local override
   publish  Publish package(s)
+  plugin   Inspect registered plugin commands
 ```
 
 ### `lykn new`
@@ -96,3 +97,230 @@ lykn publish --jsr
 ```
 
 `lykn dist` stages publishable packages under `target/lykn/dist/<pkg>/` with generated metadata. `lykn publish` runs the staging step first unless `--no-build` is passed, and it refuses dirty working trees unless `--allow-dirty` is explicit.
+
+### One executable, two sorts of work
+
+The `lykn` executable is both the language's ordinary command line and the host
+for project tools. A plugin adds a project command such as `lykn test-plugin`,
+so there is no second Lykn-specific front door to remember. The project opts in
+through `project.json`; the executable does not go rummaging through `PATH` for
+a similarly named program.
+
+This borrows useful ideas from several neighbours, each with its own accent.
+[Cargo's external subcommands](https://doc.rust-lang.org/cargo/reference/external-tools.html#custom-subcommands)
+forward the remaining argument tail unchanged and let a tool call back to the
+host through the `CARGO` environment variable (or drive its command line). Cargo
+also discovers those tools on `PATH` and supplies an extra command-name
+argument; Lykn does neither. [Rebar3 plugins](https://rebar3.org/docs/configuration/plugins/)
+are configured per project and can expose grouped tasks and provider hooks.
+Lykn borrows the idea of project-configured tooling, but its providers are
+foreground child processes: Lykn does not add in-process BEAM callbacks or
+allow a provider to replace a core command. [GitHub CLI extensions](https://cli.github.com/manual/gh_extension)
+also provide external commands, protect core command names, and offer
+[`gh extension create`](https://cli.github.com/manual/gh_extension_create)
+as a starter. Lykn's `lykn plugin create` supplies a source-only Lykn project.
+
+### A catalogue is not an invocation
+
+In the consumer's `project.json`, a version-1 catalogue gives each command a
+name, a short summary, and one provider. Core command names and aliases are
+reserved. If registrations claim a duplicate name, every claimant is disabled;
+unrelated valid entries remain usable. Invalid entries are diagnosed rather
+than silently substituted.
+
+`lykn --help` and `lykn plugin list` read registration metadata only. They do
+not build a provider, fetch a package, or execute it. A provider's own
+`--help`, however, is an invocation: `lykn test-plugin --help` runs that
+provider and may build it. This small distinction lets the catalogue remain
+useful even when a tool is not ready to run.
+
+For an ordinary `lykn-project` provider, the consumer owns the command name,
+registration, and runtime permission flags. The provider owns its Lykn source,
+`project.json`, package metadata, lock, build and local import configuration.
+The `package` field selects an exact provider workspace package; `entrypoint`
+is one of that package's public export keys, such as `./cli`. The consumer does
+not need to build its own workspace first.
+
+On invocation Lykn builds the selected provider with the actual Lykn host, then
+runs its selected output with the provider's configuration and the consumer's
+project root as the working directory. The command tail reaches the child as
+separate native arguments, including empty strings, spaces and Unicode. The
+child inherits stdin, stdout and stderr, and its numeric exit status is
+returned. Lykn sets `LYKN` to the executable in use and provides
+`LYKN_PLUGIN_CONTEXT` with exactly five fields: `version`, `command`,
+`projectRoot`, `invocationCwd`, and `lyknExecutable`.
+
+`runtimeArgs` belongs to the consumer. Lykn adds no implicit Deno grants, and
+runtime permissions do not sandbox the trusted provider build. A failed build
+or missing public source export does not fall back to stale compiled output.
+Providers are foreground children, not arbitrary process-tree supervisors;
+Lykn makes no promise to clean up every descendant a provider might start.
+
+### Make an ordinary provider
+
+The bundled generator is a convenient way to obtain the reference source. Start
+with an empty consumer inside a disposable directory that can hold both
+projects, and generate exactly one provider:
+
+```sh
+mkdir -p plugin-work/consumer
+cd plugin-work/consumer
+lykn plugin create test-plugin --path ..
+cd ../test-plugin
+lykn build
+lykn test
+lykn dist
+```
+
+The generated name is `test-plugin`. Its package name,
+`@your-scope/test-plugin`, is an authoring placeholder: replace it with a
+namespace you control before publishing anything. The child is source-only.
+The generator does not install Lykn, initialize Git, build the project, or
+publish a package. `lykn test` runs the starter's four real tests and resolves
+its testing dependency, producing the provider-owned `deno.lock`; review and
+keep that actual lock with the source and configuration.
+
+The useful source layout is deliberately small:
+
+```text
+test-plugin/
+├── project.json
+├── packages/test-plugin/
+│   ├── deno.json
+│   ├── mod.lykn
+│   ├── cli.lykn
+│   └── templates/greeting.txt
+└── test/mod_test.lykn
+```
+
+`mod.lykn` is the pure library surface. Its typed `greet` function returns a
+string, with no file or terminal effects, and the top-level `(exports greet)`
+declares its named export:
+
+```lisp
+;; Pure library function; filesystem and terminal behavior belongs in cli.lykn.
+(func greet
+  :args (:string prefix :string name)
+  :returns :string
+  :body (template prefix " " name "!"))
+
+(exports greet)
+```
+
+The package metadata separates the ordinary library export `.` from the
+command export `./cli`. Its static `lykn.plugin` descriptor selects `./cli`
+and declares `templates/greeting.txt`; the CLI reads that asset relative to its
+own module, not the caller's current directory. `lykn build`, `lykn test`, and
+`lykn dist` are the normal project operations. `dist` writes compiled output,
+generated metadata and declared assets under `target/lykn/dist/`; those files
+and locks are generated, not hand-authored.
+
+When authoring your own tool, keep reusable work in the pure library and put
+terminal, filesystem and process behavior in the CLI module. Add named exports,
+tests for the library contract, an explicit CLI export, and only the assets the
+command needs. Keep those assets in package metadata so both build and staging
+know about them. For a direct author check, the generated source CLI can also
+be run with a narrowly scoped read grant:
+
+```sh
+lykn run --no-prompt \
+  --allow-read=target/lykn/build/test-plugin/templates \
+  packages/test-plugin/cli.lykn test-command Ada
+```
+
+### Give the consumer the switch
+
+The tool is activated by a separate consumer registration. From the consumer
+root, create a `project.json` with the following complete catalogue entry:
+
+```json
+{
+  "workspace": [],
+  "lykn": {
+    "plugins": {
+      "version": 1,
+      "commands": [
+        {
+          "name": "test-plugin",
+          "summary": "Greet from a source plugin",
+          "provider": {
+            "kind": "lykn-project",
+            "project": "../test-plugin",
+            "package": "@your-scope/test-plugin",
+            "entrypoint": "./cli",
+            "runtimeArgs": [
+              "--no-prompt",
+              "--allow-read=../test-plugin/target/lykn/build/test-plugin/templates",
+              "--allow-env=LYKN,LYKN_PLUGIN_CONTEXT"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
+From that consumer root, inspect the registration and then invoke the public
+command:
+
+```sh
+lykn plugin list
+lykn --help
+lykn test-plugin test-command Ada
+lykn test-plugin inspect "" "two words" "λ"
+lykn test-plugin --help
+```
+
+The greeting prints exactly `test-plugin: Hello, Ada!`. The read grant names
+only the provider's built template directory, which `test-command` reads.
+The `inspect` command reads `LYKN_PLUGIN_CONTEXT` (and may inspect `LYKN`), so
+that command needs the named environment grant. When invoked below the consumer
+root, `context.invocationCwd` records that nested directory while
+`context.projectRoot` remains the consumer root. The `package` value identifies
+the provider; the command name is a separate consumer choice, and `entrypoint`
+is the public export key.
+
+An unknown tail command follows the same public route and returns status `2`.
+Removing the asset-read grant makes the greeting fail with a permission error;
+the right repair is to grant that one asset directory, not to widen access.
+If a generated destination already exists, the creator refuses it and leaves
+the existing source alone. A later file-write failure can leave a partial new
+directory, so the creator does not promise arbitrary-descendant cleanup.
+
+### Share only when you mean to
+
+Local source use needs no registry. If you choose to share a provider, choose a
+JSR namespace you own, keep its root import pin exact, and select a public
+export key explicitly. `lykn dist` generates the package descriptor from the
+metadata and copies declared assets; the provider's real `deno.lock` comes from
+the normal source workflow. Commit source, configuration and that lock before
+the normal publishing command. No package is published by this walkthrough.
+
+A package consumer uses its root `project.json` import map for one exact JSR
+pin and registers the package provider with an explicit `runtimeArgs` policy.
+`lykn plugin prepare` generates the consumer's `lykn.plugins.lock.json` and
+verified cache from actual registry metadata. Frozen or offline preparation
+only makes sense once that matching lock and cache have been prepared. Never
+invent the tool lock or a claim that a placeholder package exists.
+
+For local development against an already registered package command,
+`lykn plugin link NAME PROVIDER_PROJECT` selects a matching source project;
+`lykn plugin unlink NAME` returns to the package registration. Each repeated
+`--runtime-arg=ARG` on `link` replaces the full consumer permission vector for
+that local selection. Supplying only a read grant also removes any prior env
+grant, so provide the complete policy the local command needs. Link does not
+build or run the provider, and neither link nor unlink changes the committed
+package pin or tool lock. The maintained
+[CLI guide at accepted release 0.6.x](https://github.com/lykn-lang/lykn/blob/08a20a1aa6da782d01c17244377a4d8a60f3e698/docs/guides/15-lykn-cli.md)
+and [plugin examples](https://github.com/lykn-lang/lykn/tree/08a20a1aa6da782d01c17244377a4d8a60f3e698/examples/plugins)
+cover the package and local-override details.
+
+The security boundary is worth keeping in view: a provider is trusted code.
+Runtime grants constrain its invocation, not the provider build. Plugin
+discovery stays explicit; core names remain protected; errors and numeric
+statuses remain observable; and no failed build quietly runs yesterday's
+output. Deno 2.9.6 also has an observed limitation with comma-containing scoped
+permission paths ([deno#37114](https://github.com/denoland/deno/issues/37114)).
+Keep grants narrow and do not work around that limitation by granting a wider
+directory.
