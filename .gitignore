@@ -2,6 +2,7 @@
 .#*.md
 *.md~
 /book
+/target
 /.claude*
 /workbench
 .DS_Store

@@ -33,12 +33,8 @@ jobs:
           cargo binstall --no-confirm mdbook-mermaid --version 0.17.1
           cargo binstall --no-confirm mdbook-epub
 
-      # Python is pre-installed on ubuntu-latest runners; this step is
-      # here to pin a specific version and make the dependency explicit.
-      - name: Set up Python (for EPUB preprocessor)
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
+      - name: Install Rust components for the book preprocessor
+        run: rustup component add rustfmt clippy
 
       - name: Fetch fonts
         run: |

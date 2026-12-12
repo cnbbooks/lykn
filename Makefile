@@ -7,6 +7,9 @@ PORT = 5099
 CALIBRE := $(HOME)/Applications/Media/calibre.app/Contents/MacOS/ebook-convert
 MERMAID_VERSION = 12.3.0
 MDBOOK_MERMAID_VERSION = 0.17.1
+BOOK_TOOL_MANIFEST = tools/epub-image-paths/Cargo.toml
+BOOK_TOOL_TARGET_DIR = target/book-tools
+CARGO ?= cargo
 
 default: build
 
@@ -63,7 +66,9 @@ deps:
 	curl --fail --location https://cdn.jsdelivr.net/npm/mermaid@$(MERMAID_VERSION)/dist/mermaid.min.js --output js/mermaid.min.js
 
 test-build:
-	python3 -B scripts/test_epub_preprocessor.py
+	$(CARGO) fmt --manifest-path $(BOOK_TOOL_MANIFEST) --check
+	$(CARGO) clippy --locked --manifest-path $(BOOK_TOOL_MANIFEST) --target-dir $(BOOK_TOOL_TARGET_DIR) --all-targets -- -D warnings
+	$(CARGO) test --locked --manifest-path $(BOOK_TOOL_MANIFEST) --target-dir $(BOOK_TOOL_TARGET_DIR)
 
 clean:
 	@echo ">> Removing auto-generated top-level files ..."

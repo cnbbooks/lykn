@@ -17,7 +17,7 @@ command = "mdbook-mermaid"
 # EPUB-only cover exception: link to the small cover already packaged in
 # the ebook. Preserve other chapter-relative image paths and HTML output.
 [preprocessor.epub-image-paths]
-command = "./scripts/mdbook-epub-image-paths.py"
+command = "cargo run --quiet --locked --manifest-path tools/epub-image-paths/Cargo.toml --target-dir target/book-tools --"
 renderers = ["epub"]
 
 [output.html]

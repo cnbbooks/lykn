@@ -16,6 +16,12 @@ To set up a local development environment:
 1. Open the displayed localhost URL in your browser, when the book is being served locally
 1. Edit the content in your favourite editor -- content will auto-refresh in the browser
 
+The EPUB-only cover preprocessor is a private Rust tool in
+`tools/epub-image-paths/`; Cargo builds it on demand during a normal EPUB
+`mdbook build`. Run `make test-build` to check its formatting, Clippy lints,
+and native protocol/regression tests. The tool's README documents its protocol
+and cover-only path policy.
+
 [//]: ---Named-Links---
 
 [cover]: src/images/cover.png
