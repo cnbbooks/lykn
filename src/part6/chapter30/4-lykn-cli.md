@@ -134,11 +134,17 @@ not build a provider, fetch a package, or execute it. A provider's own
 provider and may build it. This small distinction lets the catalogue remain
 useful even when a tool is not ready to run.
 
-For an ordinary `lykn-project` provider, the consumer owns the command name,
-registration, and runtime permission flags. The provider owns its Lykn source,
-`project.json`, package metadata, lock, build and local import configuration.
-The `package` field selects an exact provider workspace package; `entrypoint`
-is one of that package's public export keys, such as `./cli`. The consumer does
+The consumer owns the command name, registration and runtime permission flags;
+the provider kind determines where the command comes from:
+
+| Provider kind | What the registration selects | What invocation does |
+|---|---|---|
+| `executable` | An explicit absolute program path or path relative to the consumer project root, plus optional configured prefix arguments. | Runs that program directly. Lykn neither searches `PATH` nor builds provider source. If the program is a runtime such as Deno, put its flags in the configured arguments; Lykn adds no implicit grants. |
+| `lykn-project` | A distinct local project, an exact workspace package and one of its public export keys, such as `./cli`. | Builds the provider workspace with the actual Lykn host, then runs the selected built entry with the provider's configuration and lock. The consumer supplies `runtimeArgs`; the runtime working directory is the consumer root. |
+| `package` | A dependency key in the consumer root `project.json` imports, pinned to one exact JSR package version, plus one public export key. | After `lykn plugin prepare` verifies and prepares the package cache and generated tool lock, runs the selected compiled entry. It does not build provider source. |
+
+For a `lykn-project` provider, its `project.json`, package metadata, lock,
+build and local import configuration remain provider-owned. The consumer does
 not need to build its own workspace first.
 
 On invocation Lykn builds the selected provider with the actual Lykn host, then
@@ -170,6 +176,7 @@ cd ../test-plugin
 lykn build
 lykn test
 lykn dist
+cd ../consumer
 ```
 
 The generated name is `test-plugin`. Its package name,
@@ -284,9 +291,10 @@ is the public export key.
 An unknown tail command follows the same public route and returns status `2`.
 Removing the asset-read grant makes the greeting fail with a permission error;
 the right repair is to grant that one asset directory, not to widen access.
-If a generated destination already exists, the creator refuses it and leaves
-the existing source alone. A later file-write failure can leave a partial new
-directory, so the creator does not promise arbitrary-descendant cleanup.
+If initial destination acquisition fails because the destination already
+exists, that path remains unchanged and no new project is created. Once the
+creator acquires a new destination directory, a later I/O failure is reported
+and the partial new project is retained.
 
 ### Share only when you mean to
 
@@ -306,13 +314,15 @@ invent the tool lock or a claim that a placeholder package exists.
 
 For local development against an already registered package command,
 `lykn plugin link NAME PROVIDER_PROJECT` selects a matching source project;
-`lykn plugin unlink NAME` returns to the package registration. Each repeated
-`--runtime-arg=ARG` on `link` replaces the full consumer permission vector for
-that local selection. Supplying only a read grant also removes any prior env
-grant, so provide the complete policy the local command needs. Link does not
-build or run the provider, and neither link nor unlink changes the committed
-package pin or tool lock. The maintained
-[CLI guide at accepted release 0.6.x](https://github.com/lykn-lang/lykn/blob/08a20a1aa6da782d01c17244377a4d8a60f3e698/docs/guides/15-lykn-cli.md)
+`lykn plugin unlink NAME` returns to the package registration. Together, all
+repeated `--runtime-arg=ARG` values supplied to one `link` command form the
+complete replacement permission vector for that local selection; they do not
+add to the committed vector, and the last flag does not replace the earlier
+supplied values. Supplying only a read grant therefore also removes any prior
+env grant, so provide the complete policy the local command needs. Link does
+not build or run the provider, and neither link nor unlink changes the
+committed package pin or tool lock. The maintained
+[CLI guide](https://github.com/lykn-lang/lykn/blob/08a20a1aa6da782d01c17244377a4d8a60f3e698/docs/guides/15-lykn-cli.md)
 and [plugin examples](https://github.com/lykn-lang/lykn/tree/08a20a1aa6da782d01c17244377a4d8a60f3e698/examples/plugins)
 cover the package and local-override details.
 
