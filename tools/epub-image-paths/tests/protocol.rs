@@ -279,6 +279,22 @@ impl Write for BrokenWriter {
     }
 }
 
+#[derive(Default)]
+struct FlushFailingWriter {
+    bytes: Vec<u8>,
+}
+
+impl Write for FlushFailingWriter {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.bytes.extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Err(io::Error::other("flush failed"))
+    }
+}
+
 #[test]
 fn stream_failures_propagate_as_io_errors() {
     assert!(matches!(
@@ -293,6 +309,17 @@ fn stream_failures_propagate_as_io_errors() {
         ),
         Err(Error::Io(_))
     ));
+}
+
+#[test]
+fn deferred_writer_flush_errors_are_reported() {
+    let input = br#"[{"context":true},{"items":[]}]"#;
+    let mut writer = FlushFailingWriter::default();
+
+    let result = run_preprocessor(input.as_slice(), &mut writer);
+
+    assert!(!writer.bytes.is_empty(), "valid output bytes were accepted");
+    assert!(matches!(result, Err(Error::Io(_))));
 }
 
 #[test]

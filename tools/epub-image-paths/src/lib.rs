@@ -272,6 +272,7 @@ where
     let book = preprocess(payload)?;
     let output = serde_json::to_vec(&book)?;
     writer.write_all(&output)?;
+    writer.flush()?;
     Ok(())
 }
 

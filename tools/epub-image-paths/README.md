@@ -5,12 +5,14 @@ preprocessor. It is not a language feature or a published Cargo package.
 
 ## Build and verify
 
-The book root needs Cargo and Rust 2024 support. `make test-build` runs the
-formatter check, Clippy with warnings denied, and the native test suite, all
-from this manifest with the tracked `Cargo.lock` and the ignored
-`target/book-tools` output directory. A normal `mdbook build -d book` invokes
-the same locked executable through `book.toml`; Cargo builds it on demand, so
-there is no separate installation step.
+This tool was validated with rustc and Cargo 1.100.1; no lower supported
+toolchain version is claimed here. The book root needs Cargo plus the
+`rustfmt` and `clippy` components. `make test-build` runs the formatter check,
+Clippy with warnings denied, and the native test suite, all from this manifest
+with the tracked `Cargo.lock` and the ignored `target/book-tools` output
+directory. A normal `mdbook build -d book` invokes the same locked executable
+through `book.toml`; Cargo builds it on demand, so there is no separate
+installation step.
 
 ## Protocol and policy
 
