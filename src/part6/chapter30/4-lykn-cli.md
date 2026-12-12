@@ -176,7 +176,6 @@ cd ../test-plugin
 lykn build
 lykn test
 lykn dist
-cd ../consumer
 ```
 
 The generated name is `test-plugin`. Its package name,
@@ -237,8 +236,16 @@ lykn run --no-prompt \
 
 ### Give the consumer the switch
 
-The tool is activated by a separate consumer registration. From the consumer
-root, create a `project.json` with the following complete catalogue entry:
+The tool is activated by a separate consumer registration. The author check
+above leaves you in the provider directory; move to its sibling consumer before
+creating the consumer's `project.json`:
+
+```sh
+cd ../consumer
+```
+
+From the consumer root, create a `project.json` with the following complete
+catalogue entry:
 
 ```json
 {
