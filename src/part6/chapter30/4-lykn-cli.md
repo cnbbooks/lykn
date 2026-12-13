@@ -120,6 +120,69 @@ also provide external commands, protect core command names, and offer
 [`gh extension create`](https://cli.github.com/manual/gh_extension_create)
 as a starter. Lykn's `lykn plugin create` supplies a source-only Lykn project.
 
+### Add an existing plugin
+
+You can try a published command before making one. Start with a separate
+consumer project, then ask the installer to show the proposed registration:
+
+```sh
+mkdir -p plugin-work
+lykn new public-consumer --path plugin-work
+cd plugin-work/public-consumer
+lykn plugin add jsr:@lykn/plugin-fixture@0.1.0 \
+  --dependency plugin-fixture --as fixture-tool --dry-run
+```
+
+The dry run identifies the exact JSR version, the import key
+`plugin-fixture`, export `./cli`, installed command `fixture-tool`, and the
+provider's greeting asset. It writes no consumer lock, package cache or
+registration. After inspecting that plan, install and try the actual fixture:
+
+```sh
+lykn plugin add jsr:@lykn/plugin-fixture@0.1.0 \
+  --dependency plugin-fixture --as fixture-tool
+lykn plugin list
+lykn --help
+lykn fixture-tool Ada
+```
+
+The fixture prints `Hello, Ada!`. `lykn --help` lists `fixture-tool`; the
+provider's own arguments are passed to it, so the host does not invent a
+provider-specific help screen.
+
+The installer edits `project.json` for you. The following is a shortened
+excerpt of the generated result, not a block to paste into a consumer:
+
+```json
+{
+  "imports": {
+    "plugin-fixture": "jsr:@lykn/plugin-fixture@0.1.0"
+  },
+  "lykn": {
+    "plugins": {
+      "version": 1,
+      "commands": [{
+        "name": "fixture-tool",
+        "provider": {
+          "kind": "package",
+          "dependency": "plugin-fixture",
+          "entrypoint": "./cli"
+        }
+      }]
+    }
+  }
+}
+```
+
+The import makes the package available to ordinary project tooling. The
+registration is the separate choice to expose one package export as a Lykn
+command. The real generated registration also stores its summary and bounded
+runtime arguments, including a read grant for the verified greeting asset.
+The consumer's `lykn.plugins.lock.json` records the exact package pin,
+integrity, selected export and prepared dependency graph. Verified package
+files and Deno's runtime cache live under the consumer's generated `target/`
+tree; none of these files is handwritten provider source.
+
 ### A catalogue is not an invocation
 
 In the consumer's `project.json`, a version-1 catalogue gives each command a
@@ -214,11 +277,54 @@ declares its named export:
 ```
 
 The package metadata separates the ordinary library export `.` from the
-command export `./cli`. Its static `lykn.plugin` descriptor selects `./cli`
-and declares `templates/greeting.txt`; the CLI reads that asset relative to its
-own module, not the caller's current directory. `lykn build`, `lykn test`, and
-`lykn dist` are the normal project operations. `dist` writes compiled output,
-generated metadata and declared assets under `target/lykn/dist/`; those files
+command export `./cli`. The source descriptor uses version `2`, names its
+public `entrypoints`, and describes each command with a name, selected
+entrypoint, summary, and optional requested capabilities. The generated first
+revision has no capability request. After registering it below, we will teach
+the command to read `GREETING_STYLE`; this is the resulting descriptor:
+
+```json
+{
+  "lykn": {
+    "kind": "tooling",
+    "plugin": {
+      "version": 2,
+      "entrypoints": ["./cli"],
+      "assets": ["templates/greeting.txt"],
+      "commands": [{
+        "name": "test-plugin",
+        "entrypoint": "./cli",
+        "summary": "Greet a person",
+        "capabilities": [
+          {"kind": "env", "name": "GREETING_STYLE"}
+        ]
+      }]
+    }
+  }
+}
+```
+
+The source `assets` list is optional and defaults to `[]`; when present, it
+lists files shipped with the provider. The generated distribution descriptor
+has an `assets` field even when that list is empty. Keep the source metadata
+version, the package's own SemVer, and the generated descriptor version
+distinct. A version-1 consumer registration is still the catalogue format; it
+does not turn a public version-1 package into a version-2 local source plugin.
+
+Capabilities are requests in provider metadata, not permissions already
+granted to the running child. The evolved descriptor requests one environment
+variable; the installer shows that request, and the consumer explicitly
+acknowledges it with `--grant=env=GREETING_STYLE`. The runtime still needs
+Deno's matching environment permission. Read, write, and network requests use
+the corresponding capability forms; keep their paths or host and port scoped
+to what the command needs.
+Metadata-only bounds and normalization rules are documented in the
+[CLI guide](https://github.com/lykn-lang/lykn/blob/08a20a1aa6da782d01c17244377a4d8a60f3e698/docs/guides/15-lykn-cli.md).
+
+The CLI reads its asset relative to its own module, not the caller's current
+directory. `lykn build`, `lykn test`, and `lykn dist` are the normal project
+operations. Build creates runnable output; `dist` stages compiled output,
+generated metadata and declared assets under `target/lykn/dist/`. Those files
 and locks are generated, not hand-authored.
 
 When authoring your own tool, keep reusable work in the pure library and put
@@ -236,64 +342,101 @@ lykn run --no-prompt \
 
 ### Give the consumer the switch
 
-The tool is activated by a separate consumer registration. The author check
-above leaves you in the provider directory; move to its sibling consumer before
-creating the consumer's `project.json`:
+The generated provider initially reads only its greeting asset. Build it before
+running its tests, and stage the distribution while still in the provider
+project:
+
+```sh
+lykn build
+lykn test
+lykn dist
+```
+
+Now return to the empty sibling consumer and register the ordinary local
+command. No hand-written consumer JSON is needed:
 
 ```sh
 cd ../consumer
+lykn plugin add ../test-plugin
+lykn plugin list
+lykn --help
+lykn test-plugin test-command Ada
 ```
 
-From the consumer root, create a `project.json` with the following complete
-catalogue entry:
+The greeting prints `test-plugin: Hello, Ada!`. The generated registration
+stores `buildPolicy: "existing"`: invocation uses the output from the explicit
+provider build, without building the provider implicitly.
+
+Suppose the next version also wants to adjust its greeting using an environment
+variable. Add an environment capability to the source command declaration,
+then read that variable in `cli.lykn`:
 
 ```json
-{
-  "workspace": [],
-  "lykn": {
-    "plugins": {
-      "version": 1,
-      "commands": [
-        {
-          "name": "test-plugin",
-          "summary": "Greet from a source plugin",
-          "provider": {
-            "kind": "lykn-project",
-            "project": "../test-plugin",
-            "package": "@your-scope/test-plugin",
-            "entrypoint": "./cli",
-            "runtimeArgs": [
-              "--no-prompt",
-              "--allow-read=../test-plugin/target/lykn/build/test-plugin/templates",
-              "--allow-env=LYKN,LYKN_PLUGIN_CONTEXT"
-            ]
-          }
-        }
-      ]
-    }
-  }
-}
+"capabilities": [
+  {"kind": "env", "name": "GREETING_STYLE"}
+]
 ```
 
-From that consumer root, inspect the registration and then invoke the public
-command:
+```lisp
+(bind style (Deno:env:get "GREETING_STYLE"))
+(bind greeting-prefix
+  (if (= style "Good morning,") "Good morning," prefix))
+```
+
+Rebuild the provider, return to the same consumer, and try the old alias again:
+
+```sh
+cd ../test-plugin
+lykn build
+cd ../consumer
+GREETING_STYLE='Good morning,' lykn test-plugin test-command Ada
+```
+
+That invocation fails with Deno's environment permission error. The old
+registration predates the new request, so rebuilding provider code does not
+silently widen the consumer's runtime policy. A new alias without explicit
+consent is refused too, even if a runtime flag is offered as additional policy:
+
+```sh
+lykn plugin add ../test-plugin --as styled-plugin --dry-run
+lykn plugin add ../test-plugin --as styled-plugin \
+  --runtime-arg=--allow-env=GREETING_STYLE --dry-run
+```
+
+The preview names the missing consent `--grant=env=GREETING_STYLE`. Acknowledge
+that exact request and install the evolved command:
+
+```sh
+lykn plugin add ../test-plugin --as styled-plugin --grant=env=GREETING_STYLE
+GREETING_STYLE='Good morning,' lykn styled-plugin test-command Ada
+```
+
+This prints exactly `test-plugin: Good morning, Ada!`. The grant is the
+consumer's explicit acknowledgment; Deno still enforces the runtime permission
+when the child reads the variable.
+
+The installer owns changes to the consumer's `project.json`. Inspect its static
+catalogue, then exercise the alias, exact argument tail, and child help:
 
 ```sh
 lykn plugin list
 lykn --help
-lykn test-plugin test-command Ada
-lykn test-plugin inspect "" "two words" "λ"
-lykn test-plugin --help
+lykn styled-plugin test-command Ada
+lykn styled-plugin inspect "" "two words" "λ"
+lykn styled-plugin --help
 ```
 
-The greeting prints exactly `test-plugin: Hello, Ada!`. The read grant names
-only the provider's built template directory, which `test-command` reads.
-The `inspect` command reads `LYKN_PLUGIN_CONTEXT` (and may inspect `LYKN`), so
-that command needs the named environment grant. When invoked below the consumer
-root, `context.invocationCwd` records that nested directory while
-`context.projectRoot` remains the consumer root. The `package` value identifies
-the provider; the command name is a separate consumer choice, and `entrypoint`
-is the public export key.
+The provider's own `--help` is a child invocation, unlike `lykn --help` and
+`lykn plugin list`, which read registration metadata without running the
+provider.
+
+The `inspect` output shows the argument tail as separate values, including an
+empty string, a value with spaces, and Unicode. Its context keeps
+`projectRoot` at the consumer and records the invoking directory separately.
+The consumer owns the alias, registration, and runtime grant vector; the
+provider owns its source capabilities and build. The consumer's
+`lykn.plugins.lock.json` is for prepared registry packages, so this local
+provider workflow does not create a package lock.
 
 An unknown tail command follows the same public route and returns status `2`.
 Removing the asset-read grant makes the greeting fail with a permission error;
