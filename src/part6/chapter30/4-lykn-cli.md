@@ -141,6 +141,9 @@ registration. After inspecting that plan, install and try the actual fixture:
 ```sh
 lykn plugin add jsr:@lykn/plugin-fixture@0.1.0 \
   --dependency plugin-fixture --as fixture-tool
+# After that online add has prepared this selected package:
+lykn plugin add jsr:@lykn/plugin-fixture@0.1.0 \
+  --dependency plugin-fixture --as fixture-tool --offline
 lykn plugin list
 lykn --help
 lykn fixture-tool Ada
@@ -194,8 +197,9 @@ than silently substituted.
 `lykn --help` and `lykn plugin list` read registration metadata only. They do
 not build a provider, fetch a package, or execute it. A provider's own
 `--help`, however, is an invocation: `lykn test-plugin --help` runs that
-provider and may build it. This small distinction lets the catalogue remain
-useful even when a tool is not ready to run.
+provider. A legacy/manual local registration without `buildPolicy` may build
+first; the generated `existing` policy requires an explicit author build. This
+small distinction lets the catalogue remain useful when a tool is not ready.
 
 The consumer owns the command name, registration and runtime permission flags;
 the provider kind determines where the command comes from:
@@ -203,42 +207,47 @@ the provider kind determines where the command comes from:
 | Provider kind | What the registration selects | What invocation does |
 |---|---|---|
 | `executable` | An explicit absolute program path or path relative to the consumer project root, plus optional configured prefix arguments. | Runs that program directly. Lykn neither searches `PATH` nor builds provider source. If the program is a runtime such as Deno, put its flags in the configured arguments; Lykn adds no implicit grants. |
-| `lykn-project` | A distinct local project, an exact workspace package and one of its public export keys, such as `./cli`. | Builds the provider workspace with the actual Lykn host, then runs the selected built entry with the provider's configuration and lock. The consumer supplies `runtimeArgs`; the runtime working directory is the consumer root. |
+| `lykn-project` | A distinct local project, an exact workspace package and one of its public export keys, such as `./cli`. | A generated registration uses `buildPolicy: "existing"`: it checks the current source declaration, selected canonical build output, and declared assets before running that output with the provider's configuration and lock. A manually authored entry with no `buildPolicy` keeps the legacy auto-build behavior. The consumer supplies `runtimeArgs`; the runtime working directory is the consumer root. |
 | `package` | A dependency key in the consumer root `project.json` imports, pinned to one exact JSR package version, plus one public export key. | After `lykn plugin prepare` verifies and prepares the package cache and generated tool lock, runs the selected compiled entry. It does not build provider source. |
 
 For a `lykn-project` provider, its `project.json`, package metadata, lock,
 build and local import configuration remain provider-owned. The consumer does
-not need to build its own workspace first.
+not need to build its own workspace first. With the generated `existing`
+policy, Lykn checks the current source declaration, selected output, and
+declared asset files. It requires regular, confined files and exact
+source-to-built asset bytes; it does not compare source timestamps or hashes.
+Rebuild the provider yourself after changing its source. A manual entry that
+omits the policy follows the older auto-build path.
 
-On invocation Lykn builds the selected provider with the actual Lykn host, then
-runs its selected output with the provider's configuration and the consumer's
-project root as the working directory. The command tail reaches the child as
-separate native arguments, including empty strings, spaces and Unicode. The
-child inherits stdin, stdout and stderr, and its numeric exit status is
-returned. Lykn sets `LYKN` to the executable in use and provides
-`LYKN_PLUGIN_CONTEXT` with exactly five fields: `version`, `command`,
-`projectRoot`, `invocationCwd`, and `lyknExecutable`.
+On invocation Lykn runs the selected provider output with the provider's
+configuration and the consumer's project root as the working directory. The
+command tail reaches the child as separate native arguments, including empty
+strings, spaces and Unicode. The child inherits stdin, stdout and stderr, and
+its numeric exit status is returned. Lykn sets `LYKN` to the executable in use
+and provides `LYKN_PLUGIN_CONTEXT` with exactly five fields: `version`,
+`command`, `projectRoot`, `invocationCwd`, and `lyknExecutable`.
 
 `runtimeArgs` belongs to the consumer. Lykn adds no implicit Deno grants, and
-runtime permissions do not sandbox the trusted provider build. A failed build
-or missing public source export does not fall back to stale compiled output.
+runtime permissions do not sandbox a provider build on the legacy auto-build
+path. With `buildPolicy: "existing"`, rebuilding after source changes is the
+author's responsibility; the output check is not a source-freshness guarantee.
 Providers are foreground children, not arbitrary process-tree supervisors;
 Lykn makes no promise to clean up every descendant a provider might start.
 
 ### Make an ordinary provider
 
-The bundled generator is a convenient way to obtain the reference source. Start
-with an empty consumer inside a disposable directory that can hold both
-projects, and generate exactly one provider:
+Continue in the `public-consumer` project created and used above. The bundled
+generator creates the provider beside that consumer; the next commands are
+literal transitions from the current directory:
 
 ```sh
-mkdir -p plugin-work/consumer
-cd plugin-work/consumer
+# Current directory: plugin-work/public-consumer
 lykn plugin create test-plugin --path ..
 cd ../test-plugin
 lykn build
 lykn test
 lykn dist
+cd ../public-consumer
 ```
 
 The generated name is `test-plugin`. Its package name,
@@ -318,8 +327,10 @@ acknowledges it with `--grant=env=GREETING_STYLE`. The runtime still needs
 Deno's matching environment permission. Read, write, and network requests use
 the corresponding capability forms; keep their paths or host and port scoped
 to what the command needs.
-Metadata-only bounds and normalization rules are documented in the
-[CLI guide](https://github.com/lykn-lang/lykn/blob/08a20a1aa6da782d01c17244377a4d8a60f3e698/docs/guides/15-lykn-cli.md).
+The source forms and consent flow above describe the newer local v2 metadata.
+The version-pinned CLI reference below predates that contract and is useful as
+a historical manual-registration example, not as the source of v2 capability
+bounds.
 
 The CLI reads its asset relative to its own module, not the caller's current
 directory. `lykn build`, `lykn test`, and `lykn dist` are the normal project
@@ -335,28 +346,20 @@ know about them. For a direct author check, the generated source CLI can also
 be run with a narrowly scoped read grant:
 
 ```sh
+cd ../test-plugin
 lykn run --no-prompt \
   --allow-read=target/lykn/build/test-plugin/templates \
   packages/test-plugin/cli.lykn test-command Ada
+cd ../public-consumer
 ```
 
 ### Give the consumer the switch
 
-The generated provider initially reads only its greeting asset. Build it before
-running its tests, and stage the distribution while still in the provider
-project:
+The first provider revision reads its greeting asset only. From the existing
+`public-consumer` root, add it as a local command; the installer writes the
+consumer registration for you:
 
 ```sh
-lykn build
-lykn test
-lykn dist
-```
-
-Now return to the empty sibling consumer and register the ordinary local
-command. No hand-written consumer JSON is needed:
-
-```sh
-cd ../consumer
 lykn plugin add ../test-plugin
 lykn plugin list
 lykn --help
@@ -364,12 +367,12 @@ lykn test-plugin test-command Ada
 ```
 
 The greeting prints `test-plugin: Hello, Ada!`. The generated registration
-stores `buildPolicy: "existing"`: invocation uses the output from the explicit
-provider build, without building the provider implicitly.
+stores `buildPolicy: "existing"`: invocation checks for the built command and
+declared assets, but does not build the provider. Rebuild it explicitly after
+source changes.
 
-Suppose the next version also wants to adjust its greeting using an environment
-variable. Add an environment capability to the source command declaration,
-then read that variable in `cli.lykn`:
+Now add an optional environment request to the `test-plugin` command object in
+`packages/test-plugin/deno.json`. This is a property fragment for that object:
 
 ```json
 "capabilities": [
@@ -377,62 +380,97 @@ then read that variable in `cli.lykn`:
 ]
 ```
 
+In the generated `packages/test-plugin/cli.lykn`, inside the `test-command`
+branch, replace this prefix binding:
+
 ```lisp
-(bind style (Deno:env:get "GREETING_STYLE"))
-(bind greeting-prefix
-  (if (= style "Good morning,") "Good morning," prefix))
+(bind prefix (raw-prefix:trim))
 ```
 
-Rebuild the provider, return to the same consumer, and try the old alias again:
+with the environment-backed value:
+
+```lisp
+(bind prefix (?? (Deno:env:get "GREETING_STYLE") (raw-prefix:trim)))
+```
+
+Build the changed provider, return to the same consumer, and invoke the
+previously registered alias with the variable set:
 
 ```sh
 cd ../test-plugin
 lykn build
-cd ../consumer
+cd ../public-consumer
 GREETING_STYLE='Good morning,' lykn test-plugin test-command Ada
 ```
 
-That invocation fails with Deno's environment permission error. The old
-registration predates the new request, so rebuilding provider code does not
-silently widen the consumer's runtime policy. A new alias without explicit
-consent is refused too, even if a runtime flag is offered as additional policy:
+This exits with Deno's environment permission error. Rebuilding provider code
+does not widen the consumer's existing runtime policy. The provider's new
+request must be acknowledged when installing a new alias. `--command` selects
+the provider's advertised metadata profile; `--as` only chooses the command
+name the consumer invokes. Here one profile is selected explicitly and
+registered under a different alias:
 
 ```sh
-lykn plugin add ../test-plugin --as styled-plugin --dry-run
-lykn plugin add ../test-plugin --as styled-plugin \
+lykn plugin add ../test-plugin --command test-plugin --as styled-plugin --dry-run
+lykn plugin add ../test-plugin --command test-plugin --as styled-plugin \
   --runtime-arg=--allow-env=GREETING_STYLE --dry-run
 ```
 
-The preview names the missing consent `--grant=env=GREETING_STYLE`. Acknowledge
-that exact request and install the evolved command:
+Both previews fail with missing consent `--grant=env=GREETING_STYLE`, even
+though the second supplies the matching runtime flag. Acknowledge the exact
+request and install the alias:
 
 ```sh
-lykn plugin add ../test-plugin --as styled-plugin --grant=env=GREETING_STYLE
+lykn plugin add ../test-plugin --command test-plugin --as styled-plugin \
+  --grant=env=GREETING_STYLE
 GREETING_STYLE='Good morning,' lykn styled-plugin test-command Ada
 ```
 
-This prints exactly `test-plugin: Good morning, Ada!`. The grant is the
-consumer's explicit acknowledgment; Deno still enforces the runtime permission
-when the child reads the variable.
+This prints exactly `test-plugin: Good morning, Ada!`. The grant acknowledges
+the provider's request; Deno enforces the runtime permission when the child
+reads the variable. `--command` is an installation selector, not an argument
+forwarded to the child. `--as` changes only the consumer-facing alias; without
+it, a single selected command uses its declared name. If several provider
+profiles are available, select one with `--command`; `--as` does not resolve
+that ambiguity. The provider still receives its original argument tail and
+the same `LYKN_PLUGIN_CONTEXT` fields.
 
-The installer owns changes to the consumer's `project.json`. Inspect its static
-catalogue, then exercise the alias, exact argument tail, and child help:
+Repeat the same add; an identical registration is recognized and left
+unchanged. Then try a deliberate core-command conflict:
+
+```sh
+lykn plugin add ../test-plugin --command test-plugin --as styled-plugin \
+  --grant=env=GREETING_STYLE
+lykn plugin add ../test-plugin --as fmt --dry-run
+```
+
+The identical repeat succeeds without changing `project.json`; `fmt` is
+refused because it is reserved by Lykn. Root `lykn --help` and `lykn plugin
+list` remain metadata views; `lykn styled-plugin --help` invokes the provider.
+The `inspect` action shows its tail as separate values, including an empty
+string, a value with spaces, and Unicode, while context keeps `projectRoot` and
+`invocationCwd` separate:
 
 ```sh
 lykn plugin list
 lykn --help
-lykn styled-plugin test-command Ada
 lykn styled-plugin inspect "" "two words" "λ"
 lykn styled-plugin --help
 ```
 
-The provider's own `--help` is a child invocation, unlike `lykn --help` and
-`lykn plugin list`, which read registration metadata without running the
-provider.
+The installer selects one provider-declared profile per add. `--command`
+chooses that profile and does not add an argument or context field; with one
+applicable profile it is inferred, while multiple profiles require an explicit
+selector. A uniquely matching `--entrypoint` can also select a profile. `--as`
+only renames the installed command and cannot resolve that ambiguity. A single
+selected local profile defaults to its declared name; a package without a
+matching declaration uses its package basename.
 
-The `inspect` output shows the argument tail as separate values, including an
-empty string, a value with spaces, and Unicode. Its context keeps
-`projectRoot` at the consumer and records the invoking directory separately.
+The project manifest editor preserves object order and exact signed or unsigned
+64-bit integers. If any number in `project.json` is decimal, exponent-form,
+negative zero, or outside that range, add and dry-run refuse without changing
+the file, even when the number belongs to an unrelated setting.
+
 The consumer owns the alias, registration, and runtime grant vector; the
 provider owns its source capabilities and build. The consumer's
 `lykn.plugins.lock.json` is for prepared registry packages, so this local
@@ -441,6 +479,34 @@ provider workflow does not create a package lock.
 An unknown tail command follows the same public route and returns status `2`.
 Removing the asset-read grant makes the greeting fail with a permission error;
 the right repair is to grant that one asset directory, not to widen access.
+
+Adding a local provider does not build it. To see the boundary, make another
+small consumer and provider, add the still-unbuilt provider, then invoke it:
+
+```sh
+cd ../..
+mkdir -p unbuilt-example
+lykn new unbuilt-consumer --path unbuilt-example
+cd unbuilt-example/unbuilt-consumer
+lykn plugin create unbuilt-tool --path ..
+lykn plugin add ../unbuilt-tool
+lykn unbuilt-tool test-command Ada
+```
+
+The add succeeds, but invocation exits `2` because the selected canonical
+output does not exist. Build in the provider, return to the consumer, and try
+again:
+
+```sh
+cd ../unbuilt-tool
+lykn build
+cd ../unbuilt-consumer
+lykn unbuilt-tool test-command Ada
+```
+
+The built command then prints `unbuilt-tool: Hello, Ada!`. A provider edit does
+not trigger a hidden rebuild under the generated `existing` policy.
+
 If initial destination acquisition fails because the destination already
 exists, that path remains unchanged and no new project is created. Once the
 creator acquires a new destination directory, a later I/O failure is reported
@@ -459,11 +525,30 @@ A package consumer uses its root `project.json` import map for one exact JSR
 pin and registers the package provider with an explicit `runtimeArgs` policy.
 `lykn plugin prepare` generates the consumer's `lykn.plugins.lock.json` and
 verified cache from actual registry metadata. Frozen or offline preparation
-only makes sense once that matching lock and cache have been prepared. Never
-invent the tool lock or a claim that a placeholder package exists.
+requires the selected import alias's matching committed pin and entrypoint,
+admitted graph state (a null graph is valid for a dependency-free package),
+verified local package generation and required Deno dependency material. A warm
+global `DENO_DIR` or another alias's graph is not enough. An online repeat can
+restore missing prepared state; corrupt selected cache refuses rather than
+silently refetching it. Never invent the tool lock or a claim that a placeholder
+package exists.
+
+`--dry-run` may read bounded public metadata, but it writes no persistent
+consumer cache, tool lock or manifest and does not preflight the package graph.
+A normal registry add verifies the package files and prepares the selected
+graph, commits the tool lock, then activates the import and command in
+`project.json`. Prepared package files or cache may remain if a later step fails;
+the new command remains inactive until manifest activation commits. If the lock
+commit succeeds but parent-directory sync fails, the command returns nonzero
+with a `COMMITTED` durability warning and stops before manifest activation: a
+new command is inactive, while an identical registration that was already
+active remains active. Do not describe this multi-file operation as
+all-or-nothing.
 
 For local development against an already registered package command,
-`lykn plugin link NAME PROVIDER_PROJECT` selects a matching source project;
+`lykn plugin link NAME PROVIDER_PROJECT` selects a source project whose package
+identity and selected export match the registration; an unrelated local plugin
+is not a substitute. `lykn plugin link` then uses the local source selection;
 `lykn plugin unlink NAME` returns to the package registration. Together, all
 repeated `--runtime-arg=ARG` values supplied to one `link` command form the
 complete replacement permission vector for that local selection; they do not
@@ -471,16 +556,19 @@ add to the committed vector, and the last flag does not replace the earlier
 supplied values. Supplying only a read grant therefore also removes any prior
 env grant, so provide the complete policy the local command needs. Link does
 not build or run the provider, and neither link nor unlink changes the
-committed package pin or tool lock. The maintained
+committed package pin or tool lock. The version-pinned
 [CLI guide](https://github.com/lykn-lang/lykn/blob/08a20a1aa6da782d01c17244377a4d8a60f3e698/docs/guides/15-lykn-cli.md)
 and [plugin examples](https://github.com/lykn-lang/lykn/tree/08a20a1aa6da782d01c17244377a4d8a60f3e698/examples/plugins)
-cover the package and local-override details.
+are earlier v1/manual references. They do not describe the local v2 source
+metadata shown in this chapter; use them for package and manual-override
+background only.
 
 The security boundary is worth keeping in view: a provider is trusted code.
 Runtime grants constrain its invocation, not the provider build. Plugin
 discovery stays explicit; core names remain protected; errors and numeric
-statuses remain observable; and no failed build quietly runs yesterday's
-output. Deno 2.9.6 also has an observed limitation with comma-containing scoped
+statuses remain observable. Under `buildPolicy: "existing"`, existing output
+is checked but is not proven fresh against source edits; rebuild it explicitly.
+Deno 2.9.6 also has an observed limitation with comma-containing scoped
 permission paths ([deno#37114](https://github.com/denoland/deno/issues/37114)).
 Keep grants narrow and do not work around that limitation by granting a wider
 directory.
