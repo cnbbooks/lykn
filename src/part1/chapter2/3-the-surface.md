@@ -43,6 +43,8 @@ An immutable binding fixes its reference, not the contents of a referenced objec
 
 We chose the Lisp name `let` because overloading `bind` for a local body would collide with its existing declaration patterns, including destructuring. The name does overlap JavaScript's `let`; in surface code, the `kernel:` prefix makes the JavaScript declaration explicit.
 
+### Mutation with cells
+
 If you need mutation — and sometimes you do — the surface provides `cell`: a controlled, explicit container.
 
 ```lisp
@@ -57,7 +59,7 @@ counter.value = ((n) => n + 1)(counter.value);
 console.log(counter.value);
 ```
 
-The `!` in `swap!` is not decoration. It is a convention enforced across the surface language: every mutating operation wears a `!` suffix, so you can see state changes at a glance. If a function name doesn't end in `!`, it's pure.
+The `!` in `swap!` is a naming convention for cell operations that update state. It makes these calls visible at a glance. A function's spelling does not guarantee that it is pure: user-defined functions and JavaScript interoperation can have effects regardless of their names.
 
 ### Type Annotations
 
