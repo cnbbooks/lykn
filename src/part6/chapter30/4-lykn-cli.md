@@ -7,7 +7,7 @@ lykn language toolchain
 
 Commands:
   fmt      Format .lykn files
-  check    Check .lykn syntax
+  check    Check .lykn source semantics
   compile  Compile .lykn to JavaScript
   run      Run a .lykn or .js file
   test     Run tests via Deno
