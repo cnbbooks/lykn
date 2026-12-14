@@ -2,8 +2,8 @@
 
 These snippets that import `@lykn/consl` are package-backed modules. Compile
 them to ESM and load them with the import-map route described in
-[Running Lykn in the Browser](1-running-in-browser.md); the development text/lykn
-shim cannot execute static imports.
+Chapter 27, “Running Lykn in the Browser,” under “Which to Use”; the development
+text/lykn shim cannot execute static imports.
 
 ### Finding Elements
 

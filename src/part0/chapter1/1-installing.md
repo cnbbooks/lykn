@@ -61,8 +61,8 @@ and map its generated module in the consumer's `project.json`:
 ```
 
 This `project.json` mapping is for the Lykn CLI; browsers do not read it. For
-the corresponding HTML import map used by browser ESM, see
-[Running Lykn in the Browser](../../part6/chapter27/1-running-in-browser.md#which-to-use).
+the corresponding HTML import map used by browser ESM, see Chapter 27,
+“Running Lykn in the Browser,” under “Which to Use.”
 
 The consumer module can then import `@lykn/consl` and run with
 `lykn run --cached-only --no-prompt path/to/module.lykn`. The local package

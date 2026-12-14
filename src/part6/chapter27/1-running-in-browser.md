@@ -37,8 +37,8 @@ imports. It compiles each text/lykn tag and runs the result through indirect
 `eval`; static ESM imports such as `@lykn/consl` cannot run through that path.
 For Lykn modules that import packages, compile to ESM and load them with a
 `type="module"` script plus an import map that resolves each package. The Book's
-[local package setup](../../part0/chapter1/1-installing.md#using-the-local-lyknconsl-package)
-shows how to map the unpublished local `@lykn/consl` package.
+local package setup is described in Chapter 1, “Installing Lykn,” under
+“Using the local `@lykn/consl` package.”
 
 For example, a package-backed Lykn module can log through `consl`:
 
@@ -54,7 +54,8 @@ static package imports.
 
 Serve the page from the consumer root. Save the Lykn module as `app.lykn` and
 compile it with the command above. After copying the staged package to
-`target/consumer/package/` as shown in the [local package setup](../../part0/chapter1/1-installing.md#using-the-local-lyknconsl-package), put the import map before the module script:
+`target/consumer/package/` as described in that section, put the import map
+before the module script:
 
 ```html
 <script type="importmap">

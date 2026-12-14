@@ -4,8 +4,8 @@ Event handling is how browser apps respond to user interaction. This is the most
 
 These package-backed event examples use a static `@lykn/consl` import. Compile
 them to ESM and load them with the import-map route described in
-[Running Lykn in the Browser](1-running-in-browser.md); they do not run through
-the development text/lykn shim.
+Chapter 27, “Running Lykn in the Browser,” under “Which to Use”; they do not run
+through the development text/lykn shim.
 
 ### Adding Listeners
 

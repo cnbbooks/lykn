@@ -30,9 +30,8 @@ the Lykn language checkout, run `lykn build` first; its `project.json` maps the
 package name to `target/lykn/build/consl/mod.js`. A separate local consumer can
 copy the package produced by `lykn dist` into its own ignored `target/` tree
 and map `@lykn/consl` to that copied `mod.js` in `project.json`. Then run the
-module with `lykn run --cached-only --no-prompt`. See [the local package
-setup](1-installing.md#using-the-local-lyknconsl-package) for the consumer
-mapping.
+module with `lykn run --cached-only --no-prompt`. See Chapter 1, “Installing
+Lykn,” section “Using the local `@lykn/consl` package” for the consumer mapping.
 
 ### What You Just Wrote
 
