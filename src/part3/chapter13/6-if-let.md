@@ -1,6 +1,6 @@
 ## Conditional Binding: `if-let` and `when-let`
 
-Pattern-based conditional binding. Bind a value and branch based on whether a pattern matches. Uses the same pattern system as `match` (Ch 10).
+Pattern-based conditional binding. Bind a value and branch based on whether a pattern matches. Uses the same pattern system as `match` (Ch 10). Unlike ordinary `let`, `if-let` runs only the matching branch and gives its name only that branch's scope.
 
 ### `if-let` — With an Else Branch
 

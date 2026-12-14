@@ -1,10 +1,10 @@
-## Scope
+## Lexical Scope
 
-Even though `bind` simplifies declarations, it compiles to `const`, which means JavaScript's scope rules apply. The good news is that `const`'s rules are the *good* rules — the ones JavaScript got right on the second try.
+`bind` names values in the surrounding scope. Surface `let` gives related names a smaller lexical scope: its bindings are visible in its body and nowhere after it. Both compile to immutable bindings. Their visibility follows where they appear in the source, not when or how the code executes.
 
 ### Block Scope
 
-A `bind` is visible only within the block where it's declared. A block is any pair of braces in the compiled output — an `if` body, a `for` body, a function body:
+A `bind` is visible only within the block where it's declared. A `let` name is visible only in that form's body. A block is any pair of braces in the compiled output — an `if` body, a `for` body, a function body, or a scoped `let` computation:
 
 ```lisp
 (bind x 10)
@@ -33,10 +33,16 @@ This is exactly how `const` works in JavaScript. No surprises, no special Lykn b
 
 ### Lexical Scope
 
-Inner scopes can see outer bindings. Outer scopes cannot see inner bindings. The visibility of a name is determined by where it appears in the source text — not by when or how the code executes. This is lexical scoping, and it's the same in Lykn, JavaScript, Scheme, and virtually every modern language.
+Inner scopes can see outer bindings. Outer scopes cannot see inner bindings. A `let` initializer sees the enclosing scope and earlier bindings in its own list; its current name becomes visible after that initializer. This is lexical scoping, and it's the same in Lykn, JavaScript, Scheme, and virtually every modern language.
 
 ```lisp
 (bind greeting "Hello")
+
+(bind message
+  (let (subject "World"
+        salutation (template "Hello, " subject "!"))
+    salutation))
+(console:log message)  ;; → "Hello, World!"
 
 (func greet
   :args (:string name)
@@ -65,12 +71,12 @@ A function captures the bindings from its enclosing scope. This captured environ
 
 `hello` and `howdy` are closures. Each one remembers the `prefix` it was created with. This is the mechanism that makes functional programming work — functions carry their context with them, which means they can be passed around, stored in data structures, and called later, and they'll still know what `prefix` means.
 
-Closures get their full treatment in Chapter 7 (Functions). For now, the essential point: because `bind` is immutable, closures in Lykn are safe. The value a closure captures will never change behind its back. In JavaScript, a closure over a `let` variable can be surprised by a later reassignment. In Lykn, the value is the value.
+Closures get their full treatment in Chapter 7 (Functions). A closure captures the binding visible where it is created. Surface `bind` and `let` bindings cannot be reassigned, so their captured values remain stable. A captured cell can change explicitly, and a captured object reference can still expose mutable properties. In JavaScript, a closure over JavaScript `let` can also observe later reassignment; that is the kernel form's behavior, not surface `let`'s.
 
 ### No Hoisting
 
-`bind` has no hoisting behavior. The name doesn't exist until the execution reaches the `bind` form. There is no temporal dead zone because there is no period where the name "exists but is inaccessible" — it simply doesn't exist yet.
+Surface bindings are sequential. A `let` initializer runs before its own target is introduced, then the next initializer can see that target. The name is not visible to its own initializer unless an outer binding of that name exists; in that case the initializer reads the outer binding.
 
-In JavaScript, `var` is hoisted (the name exists from the start of the function, initialized to `undefined`). `let` and `const` have the temporal dead zone — the name exists from the start of the block but accessing it before the declaration throws a `ReferenceError`. `bind` avoids the entire question: the surface compiler doesn't hoist anything. The name appears at the point where you wrote it, and that's that.
+In JavaScript, `var` is hoisted (the name exists from the start of the function, initialized to `undefined`). JavaScript `let` and `const` have the temporal dead zone — the name exists from the start of the block but accessing it before the declaration throws a `ReferenceError`. Surface forms preserve source order and lexical scope rather than hoisting declarations.
 
-If you use kernel forms directly (`const`, `let`), you get JavaScript's native scoping behavior, including the temporal dead zone. But in surface Lykn, there's just `bind` and the simple rule: it exists from where you declared it, not before.
+If you use kernel forms directly (`const`, `let`), you get JavaScript's native scoping behavior, including the temporal dead zone. Surface `let` is an immutable local computation; `(kernel:let ...)` is a JavaScript declaration with JavaScript's rules.

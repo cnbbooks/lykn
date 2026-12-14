@@ -13,6 +13,22 @@ Top-level `bind` forms in a Lykn program are module-scoped, not global. They're 
 
 In JavaScript terms: the compiled `const name = "Duncan"` at the top of a module is scoped to that module. It's not `globalThis.name`. It's not `window.name`. It's just a local constant that happens to be at the top level.
 
+Several related module-scope binds can turn a small calculation into module-wide state. If their names are used only by one computation, keep them in a local `let` as in the invoice example in [Naming Values That Belong Here](1-bind.md). A wider scope is justified when separate module functions share those values, as these two exports do:
+
+```lisp
+(exports total-with-tax tax-amount)
+;; Shared by both pricing exports below.
+(bind tax-rate 0.1)
+(bind service-fee 2)
+
+(func total-with-tax :args (:number subtotal) :returns :number
+  :body (* (+ subtotal service-fee) (+ 1 tax-rate)))
+(func tax-amount :args (:number subtotal) :returns :number
+  :body (* (+ subtotal service-fee) tax-rate))
+```
+
+Use module-scope groups sparingly: separate declarations with shared module use merit the wider lifetime; short-lived calculation inputs usually do not.
+
 ### Accessing Global APIs
 
 Global APIs — `console`, `Math`, `JSON`, `setTimeout`, `Date` — are simply available, as they are in JavaScript. You don't need to import them:

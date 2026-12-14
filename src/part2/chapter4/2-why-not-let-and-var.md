@@ -1,6 +1,6 @@
-## Why Not `let` and `var`?
+## Why Not `var`? And What Does `let` Mean Here?
 
-JavaScript arrived at three declaration keywords through a process not entirely unlike geological sedimentation: each layer was deposited by a different era, and the older layers cannot be removed without destabilizing the ones above.
+JavaScript arrived at three declaration keywords through a process not entirely unlike geological sedimentation: each layer was deposited by a different era, and the older layers cannot be removed without destabilizing the ones above. Lykn's surface `let` has a different job from JavaScript's `let`: it introduces immutable local bindings around a body.
 
 ### `var`: The Original Sin
 
@@ -12,9 +12,9 @@ JavaScript arrived at three declaration keywords through a process not entirely 
 
 **Redeclaration.** You can declare the same `var` twice in the same scope without error. This makes typos invisible and copy-paste errors undetectable.
 
-Lykn never emits `var`. Not for any reason. Not in any context.
+Surface Lykn never emits `var`. JavaScript interoperation can use the explicit `(kernel:var ...)` declaration when that legacy behavior is required.
 
-### `let`: The Compromise
+### JavaScript `let`: The Compromise
 
 ES2015 introduced `let` as the modern replacement for `var`. It fixed the scope (block-scoped instead of function-scoped) and the hoisting (temporal dead zone instead of silent `undefined`). But it kept the one property that Lykn considers unacceptable: reassignment.
 
@@ -26,7 +26,7 @@ count = "hello";  // also allowed — no type checking
 
 Reassignment is the mechanism by which state becomes invisible. Once a name can hold different values at different times, every reference to that name requires the reader to trace the execution history to know what it currently contains. The binding has become a variable, and variables — by their nature — resist reasoning.
 
-Lykn doesn't emit `let` from surface code. If you genuinely need it (rare, and usually for JS interop), the `js:` namespace provides `(js:let x 0)`.
+Surface Lykn's `let` does not reassign its bindings. For JavaScript interoperation, `(kernel:let x 0)` declares a reassignable JavaScript variable in the surrounding JavaScript block. The [surface overview sidebar](../../part1/chapter2/3-the-surface.md#sidebar-a-local-computation-and-a-javascript-variable) compares the two forms, cells, and object references.
 
 ### `const`: The Right Idea, Incomplete
 
@@ -45,4 +45,4 @@ Lykn addresses this not by changing what `const` means (it can't — that's Java
 
 ### The Punchline
 
-JavaScript needed three keywords because it couldn't decide how strict to be. `var` was too loose. `let` was half-strict. `const` was strict about the wrong thing. Lykn decided: one keyword, always `const`, and a separate mechanism for the cases where mutation is genuinely needed.
+JavaScript needed three keywords because it couldn't decide how strict to be. `var` was too loose. JavaScript's `let` allows reassignment. `const` prevents reassignment but does not freeze objects. Lykn uses `bind` for surrounding names, surface `let` for immutable local computations, cells for explicit state, and the kernel declaration when JavaScript interoperation calls for it.

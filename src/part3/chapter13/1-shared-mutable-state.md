@@ -28,6 +28,6 @@ The Deep JavaScript research identifies three strategies for dealing with shared
 2. **Immutability** — make data unchangeable, so nobody can modify it
 3. **Controlled mutation** — mutate through a single, explicit path, so all changes are visible and auditable
 
-Surface Lykn uses all three. `bind` makes bindings immutable (strategy 2). `assoc`, `dissoc`, and `conj` produce new values via copy (strategy 1). And `cell` provides a single, explicit mutation path (strategy 3).
+Surface Lykn uses all three. `bind` and surface `let` make bindings immutable (strategy 2). `assoc`, `dissoc`, and `conj` produce new values via copy (strategy 1). `cell` provides an explicit mutation path for state (strategy 3); kernel passthrough and JavaScript interoperation retain the host's ordinary object-mutation behavior.
 
 This chapter teaches all three.

@@ -1,6 +1,6 @@
 ## Assignment and Update Operators
 
-In surface Lykn, `bind` is immutable. So who's doing assignment?
+In surface Lykn, `bind` and `let` are immutable. So who's doing assignment?
 
 ### Where Assignment Appears
 

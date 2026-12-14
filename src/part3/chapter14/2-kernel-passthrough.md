@@ -40,9 +40,9 @@ Inside a class body, `this` is available — it's kernel territory. The surface 
   (process (get items i)))
 ```
 
-The `for` loop uses kernel `let` (mutable) for the loop variable. Surface `bind` wouldn't work here because the variable needs to be reassigned each iteration.
+The `for` declaration uses JavaScript `let` (mutable) for the loop variable. Surface `bind` wouldn't work here because the variable needs to be reassigned each iteration. Outside a kernel loop clause, write `(kernel:let ...)` to distinguish it from surface `let`.
 
-### `let` Works (But Don't)
+### Kernel `let` Works (But Prefer Cells)
 
 ```lisp
 (kernel:let x 0)
@@ -56,7 +56,7 @@ x += 1;
 console.log(x);
 ```
 
-You *can* use `let` for mutable bindings. But `cell` is almost always better — it's explicit, `!`-marked, and plays well with the rest of the surface language. `let` is for interop situations where the overhead of a cell wrapper isn't justified.
+`(kernel:let ...)` declares a reassignable JavaScript binding in the enclosing JavaScript block. Surface `(let (name value) body)` is a different form: its binding is immutable and local to its body. Use a `cell` for mutable state in ordinary surface code — it's explicit, `!`-marked, and plays well with the rest of the surface language. Reserve kernel `let` for interoperation where the JavaScript declaration is needed.
 
 ### What Passthrough Loses
 

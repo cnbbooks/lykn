@@ -18,6 +18,8 @@ console.log(name, age);
 
 The `(object name age)` pattern extracts properties matching the names `name` and `age` from `person`. Each extracted property becomes an immutable `const` binding.
 
+The same object patterns can be used inside a scoped `let` when the extracted names belong only to one computation. Chapter 4 shows a sequential example; the pattern grammar itself is unchanged.
+
 ### Renaming with `alias`
 
 When the property name and the binding name need to differ:

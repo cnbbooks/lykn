@@ -72,8 +72,15 @@ or coverage gaps in the language repo close/discovery artifacts.
   passage is specifically teaching Deno itself.
 - Prefer top-level `(exports ...)` forms for module exports. Inline export
   wrappers remain compatibility syntax, not the preferred teaching surface.
-- Use grouped, sequential `bind` where that is the clearest expression of a
-  chapter example.
+- Use `bind` for names that belong to the surrounding scope. Use surface
+  `let` for several related local values or destructured inputs used by one
+  computation; its sequential bindings are immutable and visible only in its
+  body. Keep derived values local when they only initialize one surrounding
+  binding. Retain declaration examples, conditional bindings, effects and
+  interop forms when they teach those concepts. Group related module-scope
+  `bind` declarations only when distinct definitions, exports or module
+  initialization need them, and add a brief comment explaining that wider
+  scope. Independent module declarations need no routine comment.
 - Use `cond` for multi-branch conditionals when it fits the lesson.
 - The Rust CLI is the primary authoring and verification path. The JS/Deno
   compiler is also a maintained implementation path; do not describe it as

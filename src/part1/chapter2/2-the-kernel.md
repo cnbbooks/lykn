@@ -15,6 +15,16 @@ Approximately thirty forms, each mapping to one or a few JavaScript constructs. 
 const name = "Duncan";
 ```
 
+The explicit escape also distinguishes a JavaScript declaration from surface `let`:
+
+```lisp
+(kernel:let count 10)
+(kernel:++ count)
+(console:log count)  ;; → 11
+```
+
+Here `count` is reassignable in its enclosing JavaScript block. Surface `(let (count 10) count)` instead creates an immutable name visible only in its body.
+
 ```lisp
 ;; Surface code reaches a kernel-only function declaration through an explicit escape.
 (kernel:function greet (name)

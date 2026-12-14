@@ -16,14 +16,14 @@ You can drop a kernel form into a surface program and it compiles without compla
 
 `bind` is a surface form. `class` is a kernel form. They coexist because the surface compiler knows how to defer to the kernel: if it doesn't recognise a form as surface vocabulary, it passes it through.
 
-### The `js:` Escape Hatch
+### JavaScript Escape Hatches
 
 For cases where you need to bypass a specific surface safety guarantee, the `js:` namespace provides explicit opt-out:
 
 - `(js:eq a b)` — loose equality (`==`) instead of strict (`===`)
-- `(js:let x 1)` — a mutable `let` binding, if you truly need one
+- `(kernel:let x 1)` — a reassignable JavaScript `let` declaration, if interoperation requires one
 
-The `js:` prefix is greppable. A code reviewer searching for `js:` in a project finds every place where the surface safety has been bypassed. The escape hatch exists because no safety system survives contact with the real world unbreached — but it makes every breach visible.
+The `js:` prefix is greppable. A code reviewer searching for `js:` in a project finds each use of JavaScript-specific escape forms. Kernel declarations use the `kernel:` prefix so surface `let` remains unambiguous. These escape hatches exist because no safety system survives contact with the real world unbreached — but they make each crossing visible.
 
 ### Why This Matters
 
