@@ -19,7 +19,7 @@ This is the development path — convenient for prototyping. The compiler runs o
 ### Production: Compiled ESM
 
 ```sh
-lykn compile src/app.lykn -o dist/app.js
+lykn compile app.lykn -o dist/app.js
 ```
 
 ```html
@@ -50,3 +50,21 @@ Compile that file with `lykn compile`, then load the generated module as ESM.
 The browser resolves `@lykn/consl` through the page's import map. The shim and
 compiled ESM paths share browser globals, but only the module path supports
 static package imports.
+
+Serve the page from the consumer root. Save the Lykn module as `app.lykn` and
+compile it with the command above. After copying the staged package to
+`target/consumer/package/` as shown in the [local package setup](../../part0/chapter1/1-installing.md#using-the-local-lyknconsl-package), put the import map before the module script:
+
+```html
+<script type="importmap">
+{
+  "imports": {
+    "@lykn/consl": "./target/consumer/package/mod.js"
+  }
+}
+</script>
+<script type="module" src="dist/app.js"></script>
+```
+
+The browser resolves the mapped URL relative to the page. It does not read the
+consumer's `project.json`; that file configures the Lykn CLI.
