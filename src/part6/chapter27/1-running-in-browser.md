@@ -19,6 +19,7 @@ This is the development path — convenient for prototyping. The compiler runs o
 ### Production: Compiled ESM
 
 ```sh
+mkdir -p dist
 lykn compile app.lykn -o dist/app.js
 ```
 
