@@ -1,44 +1,78 @@
 ## Guards: `:when` Clauses
 
-Guards add conditions beyond pattern shape:
+A guard adds a condition to a pattern. If the pattern matches but the guard is
+false, that clause does not run and matching continues with the next clause.
+The imported `@lykn/consl` package is local source; see [its local package
+resolution instructions](https://github.com/lykn-lang/lykn/blob/7fb021a320762b9cfc7059081071ae29d6b7d015/lib/consl/README.md#local-package-resolution).
+
+Here, the first `Soup` clause matches the selected lunch, but its guard is
+false. The next `Soup` clause handles that same value:
 
 ```lisp
-(match temperature
-  (n :when (> n 100) "boiling")
-  (n :when (< n 0) "freezing")
-  (_ "moderate"))
+(import "@lykn/consl" consl)
+
+(type Lunch
+  (Soup :string flavour)
+  Salad)
+
+(bind :Lunch selected-lunch (Soup "tomato"))
+(match selected-lunch
+  ((Soup flavour) :when (= flavour "mushroom") (consl:log "mushroom soup"))
+  ((Soup flavour) (consl:log (template "fallback for " flavour)))
+  (Salad (consl:log "salad")))
 ```
 
-The guard `:when (> n 100)` is an additional check — the pattern `n` matches any value, but the body only runs if the guard is also true.
+It logs `fallback for tomato`.
 
-### Guards Make Clauses Partial
+The pattern matched in both `Soup` clauses, but only the second clause ran.
+Guards make a clause conditional: matching its pattern is not enough to prove
+that the clause can handle every value of that shape. This is why the first
+clause does not make the later fallback unreachable.
 
-A guarded clause does not satisfy exhaustiveness for its pattern. This is the critical rule:
+Guards also do not contribute to exhaustiveness. This fully defined match is
+rejected because its only `Filled` clause can fail its guard:
 
 ```lisp
-;; COMPILE ERROR: guarded Some is partial, no unguarded Some
-(match opt
-  ((Some v) :when (> v 0) (use v))
-  (None (fallback)))
+(type Filling
+  (Filled :number amount)
+  Empty)
+
+(bind selected-filling (Filled 5))
+(match selected-filling
+  ((Filled amount) :when (> amount 0) amount)
+  (Empty 0))
 ```
 
-The compiler rejects this — `(Some v) :when (> v 0)` only handles *some* `Some` values (the positive ones). What about negative ones? Zero? The guard makes the clause partial, and a partial clause doesn't count toward exhaustiveness.
+`lykn check` and `lykn compile` both report:
 
-### The Fix
+> error: non-exhaustive match: missing '(Filled _)'
 
-Either add an unguarded clause for the same variant, or use `_` to catch everything else:
+Add an unguarded clause for `Filled` (or a wildcard `_`) to cover the values
+the guard may reject.
+
+An unguarded clause can make a later clause unreachable. This example defines
+both variants, so it is exhaustive. The second `Apple` row has a guard, but an
+earlier unguarded row already covers every `Apple`, so the guarded row is
+genuinely unreachable:
 
 ```lisp
-;; OK: unguarded Some catches the rest
-(match opt
-  ((Some v) :when (> v 0) (use-positive v))
-  ((Some v) (use-nonpositive v))
-  (None (fallback)))
+(import "@lykn/consl" consl)
 
-;; Also OK: wildcard catches everything else
-(match opt
-  ((Some v) :when (> v 0) (use-positive v))
-  (_ (fallback)))
+(type Fruit
+  (Apple :string variety)
+  Banana)
+
+(bind selected-fruit (Apple "gala"))
+(match selected-fruit
+  ((Apple variety) (consl:log "first" variety))
+  ((Apple variety) :when (= variety "gala")
+    (consl:log "guarded duplicate" variety))
+  (Banana (consl:log "banana")))
 ```
 
-Guards are for refining a pattern, not replacing exhaustiveness. The compiler insists that every case is handled — guards just let you handle the same case differently depending on a condition.
+At compile time `lykn compile` reports `10:3: warning: unreachable match
+clause` on the guarded `Apple` row. At runtime it logs `first gala`.
+
+The first unguarded clause handles the value before matching can reach the
+guarded row. Guards refine when a matching clause runs, but they do not replace
+coverage or make a genuinely subsumed clause reachable.
