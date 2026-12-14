@@ -9,7 +9,9 @@ Two families of methods use regular expressions: regex methods (called on the pa
 
 ;; test — boolean match
 (bind digits (regex "^\\d+$"))
-(consl:log-lines #a((digits:test "42") (digits:test "hello")))
+(consl:log-lines-with
+  (fn (:string text) (digits:test text))
+  #a("42" "hello"))
 ;; → true, false
 
 ;; exec — detailed match with groups
