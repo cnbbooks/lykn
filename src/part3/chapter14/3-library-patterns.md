@@ -52,13 +52,15 @@ JavaScript APIs return plain objects. Structural `match` (Ch 10) handles them wi
 When a library requires `new` or expects `this`-bound methods:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind ws (new WebSocket "ws://localhost:8080"))
 
 (ws:add-event-listener "message" (fn (:any event)
   (bind data (JSON:parse event:data))
   (match data
     ((obj :type "chat" :text t) (display-message t))
-    (_ (console:log "unknown message type")))))
+    (_ (consl:log "unknown message type")))))
 ```
 
 `new` creates the instance. Event listeners use `fn` (no `this` needed — the data arrives as arguments or properties of the event object).

@@ -39,16 +39,18 @@ JavaScript's `Date` is widely regarded as one of the language's weakest APIs. Ze
 `Intl:DateTimeFormat` for locale-aware formatting:
 
 ```lisp
+(import "@lykn/consl" consl)
 (bind fmt (new Intl:DateTimeFormat "en-US"
   (obj :date-style "full")))
-(console:log (fmt:format now))
+(consl:log (fmt:format now))
 ;; → "Wednesday, April 15, 2026"
 ```
 
 Or the simpler `to-locale-date-string`:
 
 ```lisp
-(console:log (now:to-locale-date-string "en-US"
+(import "@lykn/consl" consl)
+(consl:log (now:to-locale-date-string "en-US"
   (obj :weekday "long" :year "numeric" :month "long" :day "numeric")))
 ```
 

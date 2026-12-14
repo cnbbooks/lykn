@@ -6,6 +6,10 @@ The kernel is the Department of JavaScript Compilation. It receives s-expression
 
 Approximately thirty forms, each mapping to one or a few JavaScript constructs. Here are three:
 
+These examples use kernel syntax and the native host console to show direct
+JavaScript passthrough. Ordinary application examples can import
+`@lykn/consl` explicitly.
+
 ```lisp
 ;; Surface code reaches a kernel-only binding through an explicit escape.
 (kernel:const name "Duncan")

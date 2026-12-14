@@ -45,13 +45,14 @@ Default values for missing properties:
 ### `apply` — Intercept Function Calls
 
 ```lisp
+(import "@lykn/consl" consl)
 (func with-logging
   :args (:function f)
   :returns :any
   :body
   (new Proxy f (obj
     :apply (fn (:any target :any this-arg :any args)
-      (console:log (template "Calling with " args))
+      (consl:log (template "Calling with " args))
       (Reflect:apply target this-arg args)))))
 ```
 

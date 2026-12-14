@@ -16,9 +16,11 @@
 The caller must handle both cases:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (match (find-user "abc")
   ((Some user) (greet user))
-  (None (console:log "not found")))
+  (None (consl:log "not found")))
 ```
 
 No truthiness ambiguity. `(Some 0)` is a valid `Some` — zero is a value, not an absence. `(Some "")` is a valid `Some` — an empty string is a value, not nothing. The `None` case is the *only* case that means "no value."
@@ -39,9 +41,11 @@ No truthiness ambiguity. `(Some 0)` is a valid `Some` — zero is a value, not a
 The caller handles success and failure explicitly:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (match (parse-port "8080")
-  ((Ok p) (console:log "port:" p))
-  ((Err e) (console:log "error:" e)))
+  ((Ok p) (consl:log "port:" p))
+  ((Err e) (consl:log "error:" e)))
 ```
 
 No catch-everything problem. `Ok` means the operation succeeded. `Err` means it failed in an expected way. If something *unexpected* happens — a bug, a null dereference, resource exhaustion — that's still an exception. `Result` is for failures you can enumerate; exceptions are for failures you can't.

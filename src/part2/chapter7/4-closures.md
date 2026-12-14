@@ -5,6 +5,7 @@ A function captures the bindings from its enclosing scope. The captured environm
 ### The Pure Pattern
 
 ```lisp
+(import "@lykn/consl" consl)
 (func make-greeter
   :args (:string prefix)
   :returns :function
@@ -13,8 +14,11 @@ A function captures the bindings from its enclosing scope. The captured environm
 (bind hello (make-greeter "Hello"))
 (bind howdy (make-greeter "Howdy"))
 
-(console:log (hello "World"))    ;; → "Hello, World!"
-(console:log (howdy "Partner"))  ;; → "Howdy, Partner!"
+(consl:log-lines-with
+  (fn (:function step) (step))
+  #a(
+    (fn () (hello "World"))
+    (fn () (howdy "Partner"))))
 ```
 
 `hello` and `howdy` are closures. Each one remembers the `prefix` it was created with. `hello` always knows that `prefix` is `"Hello"`. `howdy` always knows that `prefix` is `"Howdy"`. The value is captured at creation time and doesn't change.

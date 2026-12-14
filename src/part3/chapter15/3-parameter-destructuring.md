@@ -29,17 +29,23 @@ Each field gets its own type check. The destructuring pattern (`{name, age}`) ap
 
 ### Array Destructuring
 
+The JavaScript function displays in this chapter are abridged: package imports
+and some generated helper aliases are omitted, while the parameter checks and
+implicit log return are shown.
+
 ```lisp
+(import "@lykn/consl" consl)
+
 (func head-tail
   :args ((array :number first (rest :number remaining)))
-  :body (console:log first remaining))
+  :body (consl:log first remaining))
 ```
 
 ```javascript
 function headTail([first, ...remaining]) {
   if (typeof first !== "number" || Number.isNaN(first))
     throw new TypeError("head-tail: arg 'first' expected number, got " + typeof first);
-  console.log(first, remaining);
+  return consl.log(first, remaining);
 }
 ```
 
@@ -48,8 +54,10 @@ Array patterns support `_` for skipping positions and `(rest :type name)` for co
 ### `fn` with Destructuring
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind f (fn ((object :string name :number age))
-  (console:log name age)))
+  (consl:log name age)))
 ```
 
 ```javascript
@@ -58,7 +66,7 @@ const f = ({name, age}) => {
     throw new TypeError("anonymous: arg 'name' expected string, got " + typeof name);
   if (typeof age !== "number" || Number.isNaN(age))
     throw new TypeError("anonymous: arg 'age' expected number, got " + typeof age);
-  console.log(name, age);
+  return consl.log(name, age);
 };
 ```
 
@@ -67,9 +75,11 @@ const f = ({name, age}) => {
 Use `:any` for fields that don't need type checking:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (func f
   :args ((object :any name :number age))
-  :body (console:log name age))
+  :body (consl:log name age))
 ```
 
 The `:any` field produces no type check — only `age` gets validated.
@@ -141,9 +151,11 @@ The `alias` form names the property key (`customer`) and provides the nested pat
 In array destructuring, nesting is positional — no `alias` needed:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (func process-pair
   :args ((array (object :string name) :number score))
-  :body (console:log name score))
+  :body (consl:log name score))
 ```
 
 ```javascript
@@ -152,7 +164,7 @@ function processPair([{name}, score]) {
     throw new TypeError("processPair: arg 'name' expected string, got " + typeof name);
   if (typeof score !== "number" || Number.isNaN(score))
     throw new TypeError("processPair: arg 'score' expected number, got " + typeof score);
-  console.log(name, score);
+  return consl.log(name, score);
 }
 ```
 

@@ -1,39 +1,41 @@
 ## What Is Lykn?
 
-Lykn is a Lisp that compiles to JavaScript. Not a subset of JavaScript, not a framework, not a transpiler with opinions about semicolons — a *Lisp*. S-expressions in, clean JavaScript out. The compiled output has no runtime, no dependencies, no evidence that a Lisp was ever involved except for a certain suspicious elegance in the variable naming and an absence of `var`.
+Lykn is a Lisp that compiles to JavaScript. Not a subset of JavaScript, not a framework, not a transpiler with opinions about semicolons — a *Lisp*. S-expressions in, clean JavaScript out. Core forms compile directly to JavaScript; an example that logs output can explicitly import the small `@lykn/consl` package, which forwards to the host console.
 
 ### An Example
 
 Here is a lykn program:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (func greet
   :args (:string name)
   :returns :string
   :body (+ "Hello, " name "!"))
 
 (bind result (greet "world"))
-(console:log result)
+(consl:log result)
 ```
 
 Here is what the compiler produces:
 
 ```javascript
+const lyknIntrinsicTypeError0 = TypeError;
+import consl from "@lykn/consl";
+
 function greet(name) {
-  if (typeof name !== "string")
-    throw new TypeError(
-      "greet: arg 'name' expected string, got " + typeof name);
-
+  if (typeof name !== "string") {
+    throw new lyknIntrinsicTypeError0("greet: arg 'name' expected string, got " + typeof name);
+  }
   const result__gensym0 = "Hello, " + name + "!";
-  if (typeof result__gensym0 !== "string")
-    throw new TypeError(
-      "greet: return value expected string, got "
-      + typeof result__gensym0);
-
+  if (typeof result__gensym0 !== "string") {
+    throw new lyknIntrinsicTypeError0("greet: return value expected string, got " + typeof result__gensym0);
+  }
   return result__gensym0;
 }
 const result = greet("world");
-console.log(result);
+consl.log(result);
 ```
 
 That's it. That is the entire transaction. You write s-expressions with type annotations; you get JavaScript that a fastidious human might have written by hand, had that human been raised in an environment where runtime type checking was considered a basic social courtesy rather than an optional extra.
@@ -56,4 +58,4 @@ Surface forms compile to kernel forms. Kernel forms compile to JavaScript. At no
 
 ### Suspension of Belief
 
-It is hoped that, for now, you will take the above on faith. This faith will be rewarded in Chapter 2, where the two-layer architecture will be explained in detail — how surface forms compile to kernel forms, how kernel forms become JavaScript, and why the whole process involves no runtime dependencies whatsoever. Until then, trust that the mechanism works and focus on the idioms.
+It is hoped that, for now, you will take the above on faith. This faith will be rewarded in Chapter 2, where the two-layer architecture will be explained in detail — how surface forms compile to kernel forms and how kernel forms become JavaScript without a mandatory Lykn runtime library. Until then, trust that the mechanism works and focus on the idioms.

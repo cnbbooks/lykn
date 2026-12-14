@@ -54,11 +54,12 @@ Objects, functions, DOM elements, anything — Maps accept them as keys. Plain o
 Maps are iterable and preserve insertion order:
 
 ```lisp
+(import "@lykn/consl" consl)
 (for-of (array key val) config
-  (console:log key val))
+  (consl:log key val))
 
-(for-of key (config:keys) (console:log key))
-(for-of val (config:values) (console:log val))
+(for-of key (config:keys) (consl:log key))
+(for-of val (config:values) (consl:log val))
 ```
 
 ### Map vs `obj`

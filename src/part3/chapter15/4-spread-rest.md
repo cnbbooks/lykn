@@ -26,11 +26,14 @@ const merged = {...defaults, name: "override"};
 
 ```lisp
 ;; Spread in function calls
-(console:log (spread args))
+(import "@lykn/consl" consl)
+
+(consl:log (spread args))
 ```
 
 ```javascript
-console.log(...args);
+import consl from "@lykn/consl";
+consl.log(...args);
 ```
 
 ### `rest` — Pattern Context

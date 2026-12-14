@@ -1,6 +1,7 @@
 ## The Server and Routing
 
 ```lisp
+(import "@lykn/consl" consl)
 (async (func route-request
   :args (:any request)
   :body
@@ -25,7 +26,7 @@
         ;; Dynamic routes
         (await (route-dynamic method path)))))))
 
-(console:log "shortn running on http://localhost:8080")
+(consl:log "shortn running on http://localhost:8080")
 (Deno:serve (obj :port 8080) route-request)
 ```
 

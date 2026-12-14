@@ -2,12 +2,18 @@
 
 Event handling is how browser apps respond to user interaction. This is the most important browser section.
 
+These package-backed event examples use a static `@lykn/consl` import. Compile
+them to ESM and load them with the import-map route described in
+[Running Lykn in the Browser](1-running-in-browser.md); they do not run through
+the development text/lykn shim.
+
 ### Adding Listeners
 
 ```lisp
+(import "@lykn/consl" consl)
 (button:add-event-listener "click"
   (fn (:any event)
-    (console:log "Clicked!" event:target)))
+    (consl:log "Clicked!" event:target)))
 ```
 
 `fn` produces an arrow function — no `this` binding, which is exactly right for DOM event listeners. `event:target` gives you the element that triggered the event; `event:current-target` gives you the element the listener is attached to.
@@ -15,9 +21,10 @@ Event handling is how browser apps respond to user interaction. This is the most
 ### Removing Listeners
 
 ```lisp
+(import "@lykn/consl" consl)
 (func handle-click
   :args (:any event)
-  :body (console:log "Clicked!"))
+  :body (consl:log "Clicked!"))
 
 (button:add-event-listener "click" handle-click)
 (button:remove-event-listener "click" handle-click)

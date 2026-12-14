@@ -7,13 +7,17 @@ Lykn inherits JavaScript's loop forms as kernel passthrough. They compile to the
 For iterating over collections — arrays, strings, Maps, Sets, any iterable:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (for-of item items
-  (console:log item))
+  (consl:log item))
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 for (const item of items) {
-  console.log(item);
+  consl.log(item);
 }
 ```
 
@@ -22,14 +26,18 @@ for (const item of items) {
 ### `while`
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (while (> remaining 0)
-  (console:log remaining)
+  (consl:log remaining)
   (-- remaining))
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 while (remaining > 0) {
-  console.log(remaining);
+  consl.log(remaining);
   --remaining;
 }
 ```
@@ -39,13 +47,17 @@ while (remaining > 0) {
 The traditional three-part loop: `(for init test update body...)`.
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (for (let i 0) (< i 10) (++ i)
-  (console:log i))
+  (consl:log i))
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 for (let i = 0; i < 10; ++i) {
-  console.log(i);
+  consl.log(i);
 }
 ```
 
@@ -54,21 +66,27 @@ Note: the `for` initializer uses kernel `let` because the loop variable must be 
 ### `for-in` — Property Enumeration
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (for-in key obj
-  (console:log key (get obj key)))
+  (consl:log key (get obj key)))
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 for (const key in obj) {
-  console.log(key, obj[key]);
+  consl.log(key, obj[key]);
 }
 ```
 
 `for-in` includes inherited properties from the prototype chain — a perennial source of bugs. Prefer `Object:keys` or `Object:entries` with `for-of`:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (for-of entry (Object:entries obj)
-  (console:log entry))
+  (consl:log entry))
 ```
 
 ### `do-while`
@@ -76,13 +94,17 @@ for (const key in obj) {
 Executes the body at least once, then checks the condition:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (do-while (should-continue?)
-  (console:log "at least once"))
+  (consl:log "at least once"))
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 do {
-  console.log("at least once");
+  consl.log("at least once");
 } while (shouldContinue());
 ```
 

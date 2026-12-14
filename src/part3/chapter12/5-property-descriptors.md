@@ -15,9 +15,11 @@ Properties you create with normal code — `(obj :name "x")`, `bind`, assignment
 ### Inspecting and Defining
 
 ```lisp
+(import "@lykn/consl" consl)
+
 ;; Inspect a property's descriptor
 (bind desc (Object:get-own-property-descriptor obj :name))
-(console:log desc)
+(consl:log desc)
 ;; → { value: "x", writable: true, enumerable: true, configurable: true }
 
 ;; Define a property with specific attributes

@@ -1,6 +1,7 @@
 ## The CLI Entry Point
 
 ```lisp
+(import "@lykn/consl" consl)
 (async (func main
   :args (:array args)
   :body
@@ -12,7 +13,7 @@
      (bind html (render-blocks blocks))
      (await (write-output output html)))
     ((Err message)
-     (console:error (template "Error: " message))
+     (consl:error (template "Error: " message))
      (Deno:exit 1)))))
 
 (func parse-args
@@ -44,7 +45,7 @@
   :args (:any path :string content)
   :body
   (if (= path null)
-    (console:log content)
+    (consl:log content)
     (await (Deno:write-text-file path content)))))
 
 (await (main Deno:args))

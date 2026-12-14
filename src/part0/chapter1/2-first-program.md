@@ -7,18 +7,32 @@ Every programming book begins with Hello World. This tradition dates to Kernigha
 Here is Hello World in Lykn:
 
 ```lisp
+(import "@lykn/consl" consl)
 (bind greeting "Hello, World!")
-(console:log greeting)
+(consl:log greeting)
 ```
 
 And here is what the compiler produces:
 
 ```javascript
+import consl from "@lykn/consl";
 const greeting = "Hello, World!";
-console.log(greeting);
+consl.log(greeting);
 ```
 
-Two lines in, two lines out. Let's look at what each piece means.
+Three lines in, three lines out. The first line imports Lykn's console
+package under the local name `consl`. In the Lykn checkout, `project.json`
+maps that bare package name to the built workspace module after `lykn build`.
+Let's look at what each piece means.
+
+At this revision `@lykn/consl` is a source package and is not published. From
+the Lykn language checkout, run `lykn build` first; its `project.json` maps the
+package name to `target/lykn/build/consl/mod.js`. A separate local consumer can
+copy the package produced by `lykn dist` into its own ignored `target/` tree
+and map `@lykn/consl` to that copied `mod.js` in `project.json`. Then run the
+module with `lykn run --cached-only --no-prompt`. See [the local package
+setup](1-installing.md#using-the-local-lyknconsl-package) for the consumer
+mapping.
 
 ### What You Just Wrote
 
@@ -26,7 +40,13 @@ Two lines in, two lines out. Let's look at what each piece means.
 
 When one calculation needs several temporary names, surface `let` can keep them local to that computation. Those bindings are immutable too; Chapter 4 shows how it fits alongside `bind`.
 
-`(console:log greeting)` calls `console.log` with `greeting` as its argument. The colon in `console:log` is Lykn's member access syntax — it compiles to a dot. Colons are used throughout Lykn where JavaScript uses dots: `Math:floor`, `Array:is-array`, `document:get-element-by-id`. The pattern is consistent and, once you've seen it three times, invisible.
+`(consl:log greeting)` calls the imported package's `log` member with
+`greeting`. The package forwards to the host's native `console.log`, preserving
+the native receiver and formatting behavior. The colon in `consl:log` is
+Lykn's member access syntax — it compiles to a dot. Colons are used throughout
+Lykn where JavaScript uses dots: `Math:floor`, `Array:is-array`,
+`document:get-element-by-id`. The pattern is consistent and, once you've seen
+it three times, invisible.
 
 The parentheses are the function call. In Lykn, as in all Lisps, function application is written `(function arg1 arg2 ...)` — the operator comes first, followed by its arguments, all wrapped in parentheses. This is prefix notation, and it is the entirety of Lykn's syntax. There are no special cases, no operator precedence to memorize, no ambiguity about what is being called with what arguments. The parentheses *are* the grammar.
 
@@ -35,31 +55,33 @@ The parentheses are the function call. In Lykn, as in all Lisps, function applic
 Hello World establishes that the compiler works. Let's write something that shows *why* you'd use Lykn rather than plain JavaScript:
 
 ```lisp
+(import "@lykn/consl" consl)
 (func greet
   :args (:string name)
   :returns :string
   :body (+ "Hello, " name "!"))
 
-(console:log (greet "World"))
+(consl:log (greet "World"))
 ```
 
 This compiles to:
 
 ```javascript
+const lyknIntrinsicTypeError0 = TypeError;
+import consl from "@lykn/consl";
 function greet(name) {
-  if (typeof name !== "string")
-    throw new TypeError(
-      "greet: arg 'name' expected string, got " + typeof name);
+  if (typeof name !== "string") {
+    throw new lyknIntrinsicTypeError0("greet: arg 'name' expected string, got " + typeof name);
+  }
 
   const result__gensym0 = "Hello, " + name + "!";
-  if (typeof result__gensym0 !== "string")
-    throw new TypeError(
-      "greet: return value expected string, got "
-      + typeof result__gensym0);
+  if (typeof result__gensym0 !== "string") {
+    throw new lyknIntrinsicTypeError0("greet: return value expected string, got " + typeof result__gensym0);
+  }
 
   return result__gensym0;
 }
-console.log(greet("World"));
+consl.log(greet("World"));
 ```
 
 The `:args (:string name)` annotation tells Lykn that `name` must be a string. The `:returns :string` annotation says the function must return one. The compiler turns these annotations into runtime `typeof` checks — if someone calls `greet(42)`, they get a clear `TypeError` with the function name, parameter name, expected type, and actual type. In production, pass `--strip-assertions` and the checks vanish, leaving behind nothing but the clean function.

@@ -7,25 +7,28 @@
 A `bind` is visible only within the block where it's declared. A `let` name is visible only in that form's body. A block is any pair of braces in the compiled output — an `if` body, a `for` body, a function body, or a scoped `let` computation:
 
 ```lisp
+(import "@lykn/consl" consl)
 (bind x 10)
 
 (if (> x 5)
   (block
     (bind y 20)
-    (console:log (+ x y)))    ;; y is visible here → 30
+    (consl:log (+ x y)))    ;; y is visible here → 30
   (block
-    (console:log y)))          ;; y is NOT visible here → error
+    (consl:log y)))          ;; y is NOT visible here → error
 ```
 
 The compiled JavaScript:
 
 ```javascript
+import consl from "@lykn/consl";
+
 const x = 10;
 if (x > 5) {
   const y = 20;
-  console.log(x + y);
+  consl.log(x + y);
 } else {
-  console.log(y);             // ReferenceError: y is not defined
+  consl.log(y);             // ReferenceError: y is not defined
 }
 ```
 
@@ -36,13 +39,14 @@ This is exactly how `const` works in JavaScript. No surprises, no special Lykn b
 Inner scopes can see outer bindings. Outer scopes cannot see inner bindings. A `let` initializer sees the enclosing scope and earlier bindings in its own list; its current name becomes visible after that initializer. This is lexical scoping, and it's the same in Lykn, JavaScript, Scheme, and virtually every modern language.
 
 ```lisp
+(import "@lykn/consl" consl)
 (bind greeting "Hello")
 
 (bind message
   (let (subject "World"
         salutation (template "Hello, " subject "!"))
     salutation))
-(console:log message)  ;; → "Hello, World!"
+(consl:log message)  ;; → "Hello, World!"
 
 (func greet
   :args (:string name)
@@ -57,6 +61,7 @@ Inner scopes can see outer bindings. Outer scopes cannot see inner bindings. A `
 A function captures the bindings from its enclosing scope. This captured environment travels with the function wherever it goes:
 
 ```lisp
+(import "@lykn/consl" consl)
 (func make-greeter
   :args (:string prefix)
   :returns :function
@@ -65,8 +70,11 @@ A function captures the bindings from its enclosing scope. This captured environ
 (bind hello (make-greeter "Hello"))
 (bind howdy (make-greeter "Howdy"))
 
-(console:log (hello "World"))   ;; → "Hello, World!"
-(console:log (howdy "Partner")) ;; → "Howdy, Partner!"
+(consl:log-lines-with
+  (fn (:function step) (step))
+  #a(
+    (fn () (hello "World"))
+    (fn () (howdy "Partner"))))
 ```
 
 `hello` and `howdy` are closures. Each one remembers the `prefix` it was created with. This is the mechanism that makes functional programming work — functions carry their context with them, which means they can be passed around, stored in data structures, and called later, and they'll still know what `prefix` means.

@@ -6,6 +6,9 @@ Enough abstraction. Let's trace a real value through the compiler and watch the 
 
 Here is a small surface program:
 
+This compiler trace deliberately uses native `console:log` to show a
+kernel-compatible passthrough. User-facing examples can import `@lykn/consl`.
+
 ```lisp
 (bind x 42)
 (console:log x)

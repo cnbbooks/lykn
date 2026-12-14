@@ -3,6 +3,7 @@
 An inner `bind` or surface `let` can use the same name as an outer binding. The inner one *shadows* the outer one — within its scope, the inner binding wins. With `let`, the initializer runs before the local name exists, so this example's initializer reads the outer `x`:
 
 ```lisp
+(import "@lykn/consl" consl)
 (bind x 10)
 
 (func double-it
@@ -10,10 +11,11 @@ An inner `bind` or surface `let` can use the same name as an outer binding. The 
   :returns :number
   :body (* x 2))           ;; refers to the parameter, not outer x
 
-(console:log (double-it 5))  ;; → 10
-(console:log x)              ;; → 10 — outer x unchanged
-(console:log (let (x (+ x 1)) x))  ;; → 11 — local x shadows only in its body
-(console:log x)                    ;; → 10
+(consl:log-lines #a(
+  (double-it 5)
+  x
+  (let (x (+ x 1)) x)
+  x))
 ```
 
 ### When Shadowing Is a Problem

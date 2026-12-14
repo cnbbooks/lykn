@@ -5,15 +5,19 @@ Taking properties out of an object and binding them to names. The most common de
 ### The Basics
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind person (obj :name "Duncan" :age 42))
 (bind (object name age) person)
-(console:log name age)
+(consl:log name age)
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 const person = {name: "Duncan", age: 42};
 const {name, age} = person;
-console.log(name, age);
+consl.log(name, age);
 ```
 
 The `(object name age)` pattern extracts properties matching the names `name` and `age` from `person`. Each extracted property becomes an immutable `const` binding.

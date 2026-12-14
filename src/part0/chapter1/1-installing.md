@@ -43,6 +43,27 @@ cd my-app
 
 `lykn new` scaffolds a workspace with `project.json`, a starter module, a test file using the `@lykn/testing` DSL, and `README.md` + `LICENSE` for publishing.
 
+### Using the local `@lykn/consl` package
+
+The console package used in this book is a Lykn source package and is not
+published yet. From a Lykn language checkout, `lykn build` makes it available
+through that repository's `project.json` mapping. For a separate local
+consumer, run `lykn dist` in the language checkout, copy the generated
+`target/lykn/dist/consl/` package to `target/consumer/package/` in the consumer,
+and map its generated module in the consumer's `project.json`:
+
+```json
+{
+  "imports": {
+    "@lykn/consl": "./target/consumer/package/mod.js"
+  }
+}
+```
+
+The consumer module can then import `@lykn/consl` and run with
+`lykn run --cached-only --no-prompt path/to/module.lykn`. The local package
+retains the host's native console behavior. It is not published yet.
+
 ### Verifying
 
 ```sh

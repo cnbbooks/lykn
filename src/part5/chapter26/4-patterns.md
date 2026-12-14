@@ -5,6 +5,7 @@
 The pattern behind Vue, MobX, and similar frameworks:
 
 ```lisp
+(import "@lykn/consl" consl)
 (func reactive
   :args (:object initial :function on-change)
   :returns :any
@@ -18,7 +19,7 @@ The pattern behind Vue, MobX, and similar frameworks:
 
 (bind state (reactive (obj :count 0)
   (fn (:string prop :any val :any old)
-    (console:log (template prop ": " old " → " val)))))
+    (consl:log (template prop ": " old " → " val)))))
 ```
 
 Every property assignment triggers the callback. The UI framework uses this to re-render when state changes.
@@ -40,9 +41,10 @@ Every property assignment triggers the callback. The UI framework uses this to r
 The simplest useful proxy — forward everything, log access:
 
 ```lisp
+(import "@lykn/consl" consl)
 (bind logged (new Proxy target (obj
   :get (fn (:any t :string p :any r)
-    (console:log (template "get " p))
+    (consl:log (template "get " p))
     (Reflect:get t p r)))))
 ```
 

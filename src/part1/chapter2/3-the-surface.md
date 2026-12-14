@@ -11,34 +11,42 @@ Surface bindings are immutable. `bind` names a value in the surrounding scope; s
 Surface `let` gives several related immutable names a private lexical body. Here the local `count` shadows the outer one only inside that body; the final form is the result.
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind count 10)
-(console:log (let (count (+ count 1)) count))  ;; stdout: 11
-(console:log count)                            ;; stdout: 10
+(consl:log-lines #a((let (count (+ count 1)) count) count))
+;; stdout: 11, 10
 ```
 
 `(kernel:let ...)` instead creates JavaScript's reassignable `let` in its enclosing JavaScript block:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (kernel:let count 10)
 (kernel:++ count)
-(console:log count)  ;; stdout: 11
+(consl:log count)  ;; stdout: 11
 ```
 
 Both forms obey lexical scope: surface `let` limits its names to its body; the kernel declaration remains in its enclosing JavaScript block. Use `cell` when ordinary surface code needs explicit state:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind count (cell 10))
 (swap! count (fn (:number n) (+ n 1)))
-(console:log (express count))  ;; stdout: 11
+(consl:log (express count))  ;; stdout: 11
 ```
 
 An immutable binding fixes its reference, not the contents of a referenced object. JavaScript interoperation can still mutate properties:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind scores #a(98 87))
 (bind original scores)
 (scores:push 100)
-(console:log (= original scores) original:length)  ;; stdout: true 3
+(consl:log (= original scores) original:length)  ;; stdout: true 3
 ```
 
 We chose the Lisp name `let` because overloading `bind` for a local body would collide with its existing declaration patterns, including destructuring. The name does overlap JavaScript's `let`; in surface code, the `kernel:` prefix makes the JavaScript declaration explicit.
@@ -48,15 +56,19 @@ We chose the Lisp name `let` because overloading `bind` for a local body would c
 If you need mutation — and sometimes you do — the surface provides `cell`: a controlled, explicit container.
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind counter (cell 0))
 (swap! counter (=> (n) (+ n 1)))
 (console:log (express counter))  ;; → 1
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 const counter = {value: 0};
 counter.value = ((n) => n + 1)(counter.value);
-console.log(counter.value);
+consl.log(counter.value);
 ```
 
 The `!` in `swap!` is a naming convention for cell operations that update state. It makes these calls visible at a glance. A function's spelling does not guarantee that it is pure: user-defined functions and JavaScript interoperation can have effects regardless of their names.

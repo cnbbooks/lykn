@@ -3,6 +3,7 @@
 Quick-reference for patterns developers actually use.
 
 ```lisp
+(import "@lykn/consl" consl)
 ;; Trim whitespace (use str:trim instead, but for illustration)
 (bind text "  hello  ")
 (bind trimmed (text:replace (regex "^\\s+|\\s+$" "g") ""))
@@ -10,7 +11,7 @@ Quick-reference for patterns developers actually use.
 ;; Extract all numbers from text
 (bind text "I have 3 cats and 12 dogs")
 (for-of m (text:match-all (regex "\\d+" "g"))
-  (console:log (get m 0)))
+  (consl:log (get m 0)))
 
 ;; Validate URL (simple)
 (bind url-rx (regex "^https?://\\S+" "i"))

@@ -71,8 +71,9 @@ eliminates an entire category of coercion bugs. Lykn makes the
 safe patterns the default and the unsafe patterns the opt-in.
 
 But underneath all the safety machinery, it's still JavaScript.
-When you write `(console:log "hello")`, the compiler produces
-`console.log("hello")`. When you write `(bind users (await
+In this native kernel example, `(console:log "hello")` compiles to
+`console.log("hello")`; ordinary package-backed examples import
+`@lykn/consl` explicitly. When you write `(bind users (await
 (fetch "/api/users")))`, the compiler produces `const users =
 await fetch("/api/users")`. The parentheses compile away. What
 remains is JavaScript that runs everywhere JavaScript runs:

@@ -19,21 +19,25 @@ Always throw `Error` instances — not strings, not numbers, not objects. `Error
 ### `try` / `catch` / `finally`
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (try
   (bind data (parse-json input))
   (process data)
   (catch e
-    (console:error "Parse failed:" e:message))
+    (consl:error "Parse failed:" e:message))
   (finally
     (cleanup)))
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 try {
   const data = parseJson(input);
   process(data);
 } catch (e) {
-  console.error("Parse failed:", e.message);
+  consl.error("Parse failed:", e.message);
 } finally {
   cleanup();
 }
@@ -68,11 +72,13 @@ JavaScript provides a hierarchy of error classes:
 | `SyntaxError` | Malformed input |
 | `ReferenceError` | Undefined variable (rarely thrown manually) |
 
-Lykn doesn't add custom error classes — zero runtime dependencies. Contract violations (Ch 8) use `Error` with structured messages. Type violations use `TypeError`.
+Lykn doesn't add custom error classes; its contract checks use the standard `Error` and `TypeError` constructors. A separate console package is optional when examples need logging.
 
 ### Never Empty Catches
 
 ```lisp
+(import "@lykn/consl" consl)
+
 ;; BAD — swallows the error silently
 (try
   (risky-operation)
@@ -82,7 +88,7 @@ Lykn doesn't add custom error classes — zero runtime dependencies. Contract vi
 (try
   (risky-operation)
   (catch e
-    (console:error "Operation failed:" e:message)
+    (consl:error "Operation failed:" e:message)
     (throw e)))
 ```
 

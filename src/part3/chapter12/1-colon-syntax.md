@@ -2,6 +2,10 @@
 
 Lykn's most distinctive syntactic feature. Where JavaScript writes dots, Lykn writes colons.
 
+The `console:log` forms below are deliberate host-member examples for explaining
+how the compiler splits colon syntax. Ordinary application code should import
+`@lykn/consl` explicitly and call `consl:log`.
+
 ### The Basics
 
 ```lisp

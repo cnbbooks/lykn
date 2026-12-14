@@ -45,8 +45,9 @@ Twenty-five years of JavaScript without set algebra, and now it's built in.
 Sets are iterable:
 
 ```lisp
+(import "@lykn/consl" consl)
 (for-of tag tags
-  (console:log tag))
+  (consl:log tag))
 ```
 
 ### Element Equality

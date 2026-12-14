@@ -19,6 +19,8 @@ The typed functions? Lambda with contracts. The generators? Lambda with suspensi
 And now, for the first time in this book, we define GOTO:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 ;; Lambda: The Ultimate GOTO
 (macro goto (target)
   `(,target))
@@ -30,19 +32,17 @@ And so:
 
 ```lisp
 (bind chapter-0 (fn ()
-  (console:log "Chapter 0: Opening Night")
-  (console:log "You have returned to the beginning.")
-  (console:log "The parrot is not dead. It is resting.")))
+  (consl:log-lines #a(
+    "Chapter 0: Opening Night"
+    "You have returned to the beginning."
+    "The parrot is not dead. It is resting."))))
 
 (goto chapter-0)
 ```
 
 ```javascript
-const chapter0 = () => {
-  console.log("Chapter 0: Opening Night");
-  console.log("You have returned to the beginning.");
-  console.log("The parrot is not dead. It is resting.");
-};
+import consl from "@lykn/consl";
+const chapter0 = () => consl.logLines(["Chapter 0: Opening Night", "You have returned to the beginning.", "The parrot is not dead. It is resting."]);
 chapter0();
 ```
 

@@ -15,7 +15,9 @@ parseInt("42", 10)          // function first, arguments second
 Lykn just extends this pattern to everything:
 
 ```lisp
-(console:log "hello")       ;; same shape as JS
+(import "@lykn/consl" consl)
+
+(consl:log "hello")         ;; same shape as JS
 (Math:max a b)              ;; same shape as JS
 (+ 1 2)                     ;; now operators work the same way too
 ```

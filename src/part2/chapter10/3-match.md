@@ -7,19 +7,23 @@
 Constructors in patterns are destructurers — the same syntax that builds a value takes it apart:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (match opt
-  ((Some v) (console:log "got:" v))
-  (None (console:log "nothing")))
+  ((Some v) (consl:log "got:" v))
+  (None (consl:log "nothing")))
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 {
   const target__gensym0 = opt;
   if (target__gensym0.tag === "Some") {
     const v = target__gensym0.value;
-    console.log("got:", v);
+    consl.log("got:", v);
   } else if (target__gensym0.tag === "None") {
-    console.log("nothing");
+    consl.log("nothing");
   } else {
     throw new Error("match: no matching pattern");
   }

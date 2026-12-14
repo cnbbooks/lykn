@@ -5,29 +5,37 @@ The most fundamental control flow form. Lykn's `if` is a kernel form that maps d
 ### Simple `if`
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (if (> temperature 100)
-  (console:log "boiling"))
+  (consl:log "boiling"))
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 if (temperature > 100) {
-  console.log("boiling");
+  consl.log("boiling");
 }
 ```
 
 ### `if`-`else`
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (if (>= age 18)
-  (console:log "adult")
-  (console:log "minor"))
+  (consl:log "adult")
+  (consl:log "minor"))
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 if (age >= 18) {
-  console.log("adult");
+  consl.log("adult");
 } else {
-  console.log("minor");
+  consl.log("minor");
 }
 ```
 

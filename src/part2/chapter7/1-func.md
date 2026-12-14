@@ -44,45 +44,57 @@ Every `func` has a name, followed by keyword-labeled clauses:
 
 **`:args`** lists the typed parameters. Every parameter requires a type keyword. `:any` is the explicit opt-out for untyped parameters. Bare symbols — `(func add :args (a b) ...)` — are a compile error.
 
-**`:returns`** declares the return type. When present, the compiler emits a `return` statement on the last body expression and a type check on the returned value. Without `:returns`, the function is void — no return statement is emitted.
+**`:returns`** declares the return type. For an ordinary typed result, the compiler emits a `return` statement on the last body expression and checks that value. `:returns :void` explicitly suppresses the last-expression return. Without `:returns`, a single-clause `func` returns its last body expression.
 
-**`:body`** contains all remaining expressions. Everything after `:body` is the function body. Multi-expression bodies are natural — each expression becomes a statement, and the last one is returned (if `:returns` is present):
+**`:body`** contains all remaining expressions. Everything after `:body` is the function body. In a single-clause `func`, the final expression is returned unless `:returns :void` requests no return. Earlier expressions run as statements:
 
 ```lisp
+(import "@lykn/consl" consl)
 (func greet-and-log
   :args (:string name)
   :returns :string
   :body
-  (console:log (template "Greeting " name))
+  (consl:log (template "Greeting " name))
   (template "Hello, " name "!"))
 ```
 
+The following JavaScript display is abridged; generated parameter checks and helper aliases are omitted, while the implicit return is shown.
+
 ```javascript
+import consl from "@lykn/consl";
+
 function greetAndLog(name) {
   // ... type checks ...
-  console.log(`Greeting ${name}`);
+  consl.log(`Greeting ${name}`);
   return `Hello, ${name}!`;
 }
 ```
 
 ### Void Functions
 
-Functions without `:returns` emit no return statement:
+An unannotated single-clause `func` returns its last body expression:
 
 ```lisp
+(import "@lykn/consl" consl)
 (func log-message
   :args (:string msg)
-  :body (console:log msg))
+  :body (consl:log msg))
 ```
 
+The following JavaScript display is abridged; generated parameter checks and helper aliases are omitted.
+
 ```javascript
+import consl from "@lykn/consl";
+
 function logMessage(msg) {
   // ... type check ...
-  console.log(msg);
+  return consl.log(msg);
 }
 ```
 
-Use `:returns :void` if you want to be explicit about the void return. The behaviour is the same — no return statement — but the intent is documented.
+`consl.log` returns `undefined`, so this example's function result is
+`undefined`. Add `:returns :void` when the function should have no
+last-expression return; the compiler then emits no `return` statement.
 
 ### camelCase
 

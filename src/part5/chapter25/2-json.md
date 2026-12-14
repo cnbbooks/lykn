@@ -11,12 +11,13 @@ JavaScript Object Notation — the lingua franca of data exchange.
 Parses a JSON string into a JavaScript value. Throws `SyntaxError` on invalid input.
 
 ```lisp
+(import "@lykn/consl" consl)
 ;; With error handling
 (try
   (bind data (JSON:parse input))
   (process data)
   (catch e
-    (console:error "Invalid JSON:" e:message)))
+    (consl:error "Invalid JSON:" e:message)))
 
 ;; Or with the Result pattern (Ch 10)
 (func parse-json-safe

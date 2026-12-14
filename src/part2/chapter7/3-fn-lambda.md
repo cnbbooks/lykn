@@ -5,9 +5,10 @@
 ### The Syntax
 
 ```lisp
+(import "@lykn/consl" consl)
 (fn (:number x :number y) (+ x y))
 (fn (:string s) (s:to-upper-case))
-(fn (:any x) (console:log x))
+(fn (:any x) (consl:log x))
 ```
 
 Parameters are positional — no `:args` keyword needed. Each parameter requires a type keyword, same as `func`. The body follows the parameter list.
@@ -70,7 +71,8 @@ Anonymous functions appear wherever a function is a value — callbacks, event h
 An `fn` can be called immediately by wrapping it in a list:
 
 ```lisp
-((fn () (console:log "executed immediately")))
+(import "@lykn/consl" consl)
+((fn () (consl:log "executed immediately")))
 ```
 
 This compiles to an IIFE (Immediately Invoked Function Expression) — a pattern JavaScript uses for creating isolated scopes. In Lykn, the compiler generates IIFEs internally for `match`, `some->`, and `if-let`, but you can write them explicitly when you need an inline computation.

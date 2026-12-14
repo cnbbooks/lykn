@@ -3,6 +3,8 @@
 ### Deno Native API
 
 ```lisp
+(import "@lykn/consl" consl)
+
 ;; Read a text file
 (bind content (await (Deno:read-text-file "config.json")))
 
@@ -11,7 +13,7 @@
 
 ;; Read directory entries
 (for-await-of entry (Deno:read-dir "src")
-  (console:log entry:name entry:is-file))
+  (consl:log entry:name entry:is-file))
 ```
 
 Deno's API is simple — `read-text-file` is always UTF-8, no encoding option needed.

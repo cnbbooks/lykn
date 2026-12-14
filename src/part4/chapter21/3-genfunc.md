@@ -55,32 +55,38 @@ Without `:yields`, `yield` passes values through unchecked:
 Generators are iterable — they implement the iteration protocol automatically:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 ;; for-of
 (for-of n (range 0 5)
-  (console:log n))      ;; 0, 1, 2, 3, 4
+  (consl:log n))      ;; 0, 1, 2, 3, 4
 
 ;; Spread into array
 (bind nums (array (spread (range 0 5))))  ;; [0, 1, 2, 3, 4]
 
 ;; Manual iteration
 (bind r (range 0 3))
-(console:log (r:next))  ;; { value: 0, done: false }
-(console:log (r:next))  ;; { value: 1, done: false }
-(console:log (r:next))  ;; { value: 2, done: false }
-(console:log (r:next))  ;; { value: undefined, done: true }
+(consl:log (r:next))  ;; { value: 0, done: false }
+(consl:log (r:next))  ;; { value: 1, done: false }
+(consl:log (r:next))  ;; { value: 2, done: false }
+(consl:log (r:next))  ;; { value: undefined, done: true }
 ```
+
+The manual calls stay separate: each result is logged before the next call advances the same iterator.
 
 ### `yield*` — Delegation
 
 `yield*` delegates to another iterable, yielding each of its values:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (genfunc concat-iters
   :args (:any a :any b)
   :body (yield* a) (yield* b))
 
 (for-of n (concat-iters #a(1 2) #a(3 4))
-  (console:log n))      ;; 1, 2, 3, 4
+  (consl:log n))      ;; 1, 2, 3, 4
 ```
 
 ### Infinite Generators
@@ -103,9 +109,11 @@ Generators can be infinite — they yield forever until the consumer stops askin
 Consume with `break` or `take`:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind count (cell 0))
 (for-of n (fibonacci)
-  (console:log n)
+  (consl:log n)
   (swap! count (fn (:number c) (+ c 1)))
   (if (>= (express count) 10) (break)))
 ```

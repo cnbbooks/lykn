@@ -47,8 +47,10 @@ The reader parses these into actual numbers, not strings. `42` becomes a number 
 A parenthesized group of forms. This is where all structure lives:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind x 42)
-(func greet :args (:string name) :body (console:log name))
+(func greet :args (:string name) :body (consl:log name))
 (+ 1 (* 2 3))
 ()
 ```

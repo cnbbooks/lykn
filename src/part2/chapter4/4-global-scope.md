@@ -39,6 +39,8 @@ Global APIs — `console`, `Math`, `JSON`, `setTimeout`, `Date` — are simply a
 (bind now (Date:now))           ;; globalThis.Date.now
 ```
 
+This fence deliberately uses JavaScript's native global APIs. In ordinary code that imports `@lykn/consl`, `consl` is a module binding; it is not added to `globalThis`.
+
 ### Why This Matters
 
 In pre-module JavaScript, assigning to an undeclared variable in non-strict mode silently created a property on the global object. This was responsible for an entire category of bugs: misspelling a variable name didn't produce an error — it created a new global, which then leaked across the entire runtime.

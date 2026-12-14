@@ -39,16 +39,20 @@ The type check fires on the final value — after JavaScript applies the default
 Use `rest` to collect remaining arguments:
 
 ```lisp
+(import "@lykn/consl" consl)
 (func log-all
   :args (:string level (rest :any messages))
-  :body (console:log level messages))
+  :body (consl:log level messages))
 ```
 
 ```javascript
+const lyknIntrinsicTypeError0 = TypeError;
+import consl from "@lykn/consl";
 function logAll(level, ...messages) {
-  if (typeof level !== "string")
-    throw new TypeError("log-all: arg 'level' expected string, got " + typeof level);
-  console.log(level, messages);
+  if (typeof level !== "string") {
+    throw new lyknIntrinsicTypeError0("logAll: arg 'level' expected string, got " + typeof level);
+  }
+  return consl.log(level, messages);
 }
 ```
 

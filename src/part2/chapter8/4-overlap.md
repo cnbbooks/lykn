@@ -19,11 +19,13 @@ error: bad: clauses 0 and 1 overlap (same arity 1, compatible types)
 
 ```lisp,compile-fail
 ;; COMPILE ERROR: :any overlaps with :number
+(import "@lykn/consl" consl)
+
 (func also-bad
   (:args (:number x)
    :body (* x 2))
   (:args (:any x)
-   :body (console:log x)))
+   :body (consl:log x)))
 ```
 
 ```text

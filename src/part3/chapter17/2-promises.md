@@ -22,18 +22,22 @@ The constructor takes a function with two callbacks: `resolve` (fulfill the prom
 The `.then`/`.catch`/`.finally` methods handle promise results:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (-> (fetch "/api/data")
   (:then (fn (:any response) (response:json)))
   (:then (fn (:any data) (process data)))
-  (:catch (fn (:any error) (console:error error)))
+  (:catch (fn (:any error) (consl:error error)))
   (:finally (fn () (cleanup))))
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 fetch("/api/data")
   .then(response => response.json())
   .then(data => process(data))
-  .catch(error => console.error(error))
+  .catch(error => consl.error(error))
   .finally(() => cleanup());
 ```
 

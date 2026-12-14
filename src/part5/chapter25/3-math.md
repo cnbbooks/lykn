@@ -49,8 +49,10 @@ Math:SQRT2           ;; → 1.4142135623730951
 ### The Floating-Point Trap
 
 ```lisp
-(console:log (= (+ 0.1 0.2) 0.3))   ;; → false!
-(console:log (+ 0.1 0.2))            ;; → 0.30000000000000004
+(import "@lykn/consl" consl)
+
+(consl:log-lines #a((= (+ 0.1 0.2) 0.3) (+ 0.1 0.2)))
+;; → false!, 0.30000000000000004
 ```
 
 IEEE 754 double-precision floating-point cannot represent `0.1` exactly. The error accumulates through arithmetic. This affects every programming language that uses doubles — it's not a JavaScript bug.
@@ -58,6 +60,8 @@ IEEE 754 double-precision floating-point cannot represent `0.1` exactly. The err
 For financial calculations, work in cents (integers) and convert for display. For exact integer arithmetic beyond the safe range (2⁵³ - 1), use `BigInt`:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind big (BigInt 9007199254740993))
-(console:log (+ big (BigInt 1)))    ;; → exact
+(consl:log (+ big (BigInt 1)))    ;; → exact
 ```

@@ -5,6 +5,8 @@ Async errors are promises that reject. Two mechanisms for handling them.
 ### try/catch with await
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (async (func safe-fetch
   :args (:string url)
   :body
@@ -14,11 +16,13 @@ Async errors are promises that reject. Two mechanisms for handling them.
       (throw (new Error (template "HTTP " response:status))))
     (await (response:json))
     (catch e
-      (console:error (template "Fetch failed: " e:message))
+      (consl:error (template "Fetch failed: " e:message))
       null))))
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 async function safeFetch(url) {
   if (typeof url !== "string")
     throw new TypeError(
@@ -30,7 +34,7 @@ async function safeFetch(url) {
       throw new Error(`HTTP ${response.status}`);
     return await response.json();
   } catch (e) {
-    console.error(`Fetch failed: ${e.message}`);
+    consl.error(`Fetch failed: ${e.message}`);
     return null;
   }
 }

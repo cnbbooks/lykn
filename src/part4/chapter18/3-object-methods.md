@@ -13,8 +13,9 @@ The JavaScript `Object` namespace provides essential utilities, all accessible v
 Iterate entries with destructuring:
 
 ```lisp
+(import "@lykn/consl" consl)
 (for-of (array key val) (Object:entries user)
-  (console:log key val))
+  (consl:log key val))
 ```
 
 These return own, enumerable properties only — no inherited properties from the prototype chain.
@@ -46,8 +47,9 @@ The inverse of `Object:entries`. Useful for transforming key-value pairs back in
 ### `Object:has-own` — Check Own Property
 
 ```lisp
+(import "@lykn/consl" consl)
 (if (Object:has-own user :name)
-  (console:log "has name"))
+  (consl:log "has name"))
 ```
 
 Prefer `Object:has-own` over `(in :name user)` — `in` checks the prototype chain, `has-own` checks only the object itself.

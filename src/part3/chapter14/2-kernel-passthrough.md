@@ -2,6 +2,9 @@
 
 Surface Lykn is a superset of kernel Lykn. Any kernel form works in surface code — the surface compiler classifies it as passthrough and sends it through without surface-level analysis.
 
+The native `console:log` calls below deliberately illustrate kernel
+passthrough. Ordinary application examples can import `@lykn/consl`.
+
 ### Classes Work
 
 ```lisp

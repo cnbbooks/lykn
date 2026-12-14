@@ -26,6 +26,7 @@ const scores = [98, 87, 92, 100];
 Use `bind` when the name belongs to the surrounding scope. Use `let` when related intermediate values belong only to one calculation. Its binding list is sequential: each initializer can use the outer scope and earlier local names, and the body can use all of them. The final body form supplies the result.
 
 ```lisp
+(import "@lykn/consl" consl)
 (bind invoice-total
   (let (subtotal 40
         tax-rate 0.1
@@ -33,7 +34,7 @@ Use `bind` when the name belongs to the surrounding scope. Use `let` when relate
         total (+ subtotal tax))
     total))
 
-(console:log invoice-total)  ;; → 44
+(consl:log invoice-total)  ;; → 44
 ```
 
 The local names `subtotal`, `tax-rate`, `tax`, and `total` do not become names in the surrounding scope. The outer `bind` keeps the result that other forms need.
@@ -41,8 +42,9 @@ The local names `subtotal`, `tax-rate`, `tax`, and `total` do not become names i
 The binding list also accepts the destructuring patterns and type annotations used by declarations. Here an array pattern introduces two local names, and a typed local names the final calculation. The last body form supplies the result:
 
 ```lisp
+(import "@lykn/consl" consl)
 (bind pair #a(7 35))
-(console:log
+(consl:log
   (let ((array subtotal fee) pair
         :number total (+ subtotal fee))
     total))  ;; → 42

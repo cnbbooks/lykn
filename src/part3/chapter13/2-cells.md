@@ -14,24 +14,28 @@ Four forms, one concept. Cells are surface Lykn's explicit state container. Kern
 ### In Action
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind counter (cell 0))
 
 ;; Read
-(console:log (express counter))   ;; → 0
+(consl:log (express counter))   ;; → 0
 
 ;; Update via function
 (swap! counter (fn (:number n) (+ n 1)))
-(console:log (express counter))   ;; → 1
+(consl:log (express counter))   ;; → 1
 
 ;; Replace directly
 (reset! counter 100)
-(console:log (express counter))   ;; → 100
+(consl:log (express counter))   ;; → 100
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 const counter = {value: 0};
 
-console.log(counter.value);
+consl.log(counter.value);
 
 counter.value = ((n) => {
   if (typeof n !== "number" || Number.isNaN(n))
@@ -40,10 +44,10 @@ counter.value = ((n) => {
 
   return n + 1;
 })(counter.value);
-console.log(counter.value);
+consl.log(counter.value);
 
 counter.value = 100;
-console.log(counter.value);
+consl.log(counter.value);
 ```
 
 ### What Makes Cells Different
@@ -54,7 +58,7 @@ console.log(counter.value);
 
 **`swap!` takes a function, not a value.** This is the most important detail. `(swap! counter 5)` is not valid. You write `(swap! counter (fn (:number n) (+ n 5)))` or, for simple replacement, `(reset! counter 5)`. The distinction: `swap!` is read-modify-write (the function receives the current value); `reset!` is just write (the old value is ignored).
 
-**No runtime library.** `cell` compiles to `{value: x}`. `express` compiles to `.value`. Any JavaScript code can read or write the property. Zero dependencies, zero magic.
+**No cell runtime.** `cell` compiles to `{value: x}`. `express` compiles to `.value`. Any JavaScript code can read or write the property. The optional console example above imports `@lykn/consl` explicitly; the cell forms themselves add no runtime dependency.
 
 ### Heritage
 

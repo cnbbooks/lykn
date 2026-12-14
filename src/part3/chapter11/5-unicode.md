@@ -20,9 +20,11 @@ If you need character counts, use `Array:from` to split by code points: `(Array:
 `for-of` iterates code points, which handles surrogate pairs correctly. Indexed access (`(get str 0)`) and `for` loops over indices do not — they see individual code units, which means an emoji at position 0 takes up indices 0 and 1.
 
 ```lisp
+(import "@lykn/consl" consl)
+
 ;; Safe: iterates code points
 (for-of char "hello 😀"
-  (console:log char))
+  (consl:log char))
 ;; Logs: h, e, l, l, o,  , 😀 (seven iterations)
 ```
 

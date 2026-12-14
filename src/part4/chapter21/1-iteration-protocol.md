@@ -19,8 +19,9 @@ Arrays, strings, Maps, Sets, `arguments`, NodeLists, typed arrays, and generator
 Plain objects. `(for-of x (obj :a 1))` is a runtime error. Objects don't have `Symbol:iterator`. To iterate an object's properties, use `Object:entries`:
 
 ```lisp
+(import "@lykn/consl" consl)
 (for-of (array key val) (Object:entries user)
-  (console:log key val))
+  (consl:log key val))
 ```
 
 ### Why It Matters

@@ -28,7 +28,8 @@ The prototype chain explains four things the reader has already encountered:
 For explicit prototype setting:
 
 ```lisp
-(bind parent (obj :greet (fn () (console:log "hello"))))
+(import "@lykn/consl" consl)
+(bind parent (obj :greet (fn () (consl:log "hello"))))
 (bind child (Object:create parent))
 (child:greet)  ;; → "hello" — inherited from parent
 ```

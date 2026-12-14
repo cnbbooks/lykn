@@ -51,15 +51,19 @@ const handler = async (event) => {
 Because all Lykn code is ESM, `await` works at the top level without wrapping in `async`:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind config (await (load-config "app.json")))
 (bind db (await (connect config:database-url)))
-(console:log "Ready")
+(consl:log "Ready")
 ```
 
 ```javascript
+import consl from "@lykn/consl";
+
 const config = await loadConfig("app.json");
 const db = await connect(config.databaseUrl);
-console.log("Ready");
+consl.log("Ready");
 ```
 
 No async wrapper needed. The module itself is the async context. This is one of the quiet benefits of ESM-only — top-level await is free.

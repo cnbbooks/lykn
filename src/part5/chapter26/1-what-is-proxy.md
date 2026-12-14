@@ -3,10 +3,11 @@
 A Proxy wraps a target object with a handler that can intercept fundamental operations — property access, assignment, deletion, function calls, construction.
 
 ```lisp
+(import "@lykn/consl" consl)
 (bind target (obj :name "Arthur" :title "King"))
 (bind handler (obj
   :get (fn (:any target :string prop :any receiver)
-    (console:log (template "Accessing " prop))
+    (consl:log (template "Accessing " prop))
     (Reflect:get target prop receiver))))
 
 (bind proxy (new Proxy target handler))
@@ -15,14 +16,22 @@ proxy:title   ;; logs "Accessing title", returns "King"
 ```
 
 ```javascript
-const target = {name: "Arthur", title: "King"};
+const lyknIntrinsicTypeError0 = TypeError;
+import consl from "@lykn/consl";
+
+const target = { name: "Arthur", title: "King" };
 const handler = {
-  get(target, prop, receiver) {
-    console.log(`Accessing ${prop}`);
+  get: (target, prop, receiver) => {
+    if (typeof prop !== "string") {
+      throw new lyknIntrinsicTypeError0("anonymous: arg 'prop' expected string, got " + typeof prop);
+    }
+    consl.log(`Accessing ${prop}`);
     return Reflect.get(target, prop, receiver);
   }
 };
 const proxy = new Proxy(target, handler);
+proxy.name;
+proxy.title;
 ```
 
 ### The Components

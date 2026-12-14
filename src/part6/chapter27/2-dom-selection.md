@@ -1,8 +1,14 @@
 ## DOM Selection and Traversal
 
+These snippets that import `@lykn/consl` are package-backed modules. Compile
+them to ESM and load them with the import-map route described in
+[Running Lykn in the Browser](1-running-in-browser.md); the development text/lykn
+shim cannot execute static imports.
+
 ### Finding Elements
 
 ```lisp
+(import "@lykn/consl" consl)
 ;; By ID
 (bind app (document:get-element-by-id "app"))
 
@@ -14,7 +20,7 @@
 
 ;; Convert NodeList to array for functional methods
 (bind item-array (Array:from items))
-(item-array:for-each (fn (:any el) (console:log el:text-content)))
+(item-array:for-each (fn (:any el) (consl:log el:text-content)))
 ```
 
 camelCase conversion makes DOM methods read naturally: `query-selector-all` → `querySelectorAll`, `get-element-by-id` → `getElementById`.

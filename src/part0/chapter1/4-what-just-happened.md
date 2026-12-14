@@ -38,9 +38,13 @@ The emitter transforms the analyzed surface AST into kernel s-expressions. `bind
 
 The codegen walks the kernel forms and produces JavaScript text directly. `const` becomes `const x = ...;`. `function` becomes `function f(...) { ... }`. The mapping is mechanical and nearly one-to-one. The codegen is pure Rust with no external dependencies — no AST format, no code generation library, just string building guided by the kernel form structure.
 
-This is why the compiled output looks hand-written — the codegen produces clean, properly indented JavaScript with no transpiler artefacts, no source maps referencing a framework, and no runtime imports.
+This is why the compiled output looks hand-written — the codegen produces clean, properly indented JavaScript with no transpiler artefacts or source maps referencing a framework. The codegen adds no runtime imports of its own; explicit source imports remain in the output.
 
 ### The Whole Journey
+
+The following short example deliberately uses native `console:log` as a
+kernel-compatible compiler specimen. The current first program instead imports
+`@lykn/consl`, so that package import remains in its compiled output.
 
 When you wrote:
 
@@ -56,6 +60,9 @@ const greeting = "Hello, World!";
 console.log(greeting);
 ```
 
-At no point did anything depend on Lykn at runtime. The compiler ran, produced JavaScript, and stepped aside. The output has no imports, no runtime library, no evidence of its parenthetical origins. You could delete the Lykn repository from your machine and the compiled code would continue to run, serenely unaware that it had ever been anything other than JavaScript.
+For this native-console specimen, nothing depends on Lykn at runtime. The
+compiler ran, produced JavaScript, and stepped aside; the snippet has no
+package import or compiler runtime. A program that imports `@lykn/consl`
+retains that explicit package dependency after compilation.
 
 Chapter 2 explores this architecture in detail — the kernel/surface split, why two layers, and what each one knows about the other (which is, by design, very little).

@@ -5,16 +5,18 @@ Two families of methods use regular expressions: regex methods (called on the pa
 ### Regex Methods
 
 ```lisp
+(import "@lykn/consl" consl)
+
 ;; test — boolean match
 (bind digits (regex "^\\d+$"))
-(console:log (digits:test "42"))       ;; → true
-(console:log (digits:test "hello"))    ;; → false
+(consl:log-lines #a((digits:test "42") (digits:test "hello")))
+;; → true, false
 
 ;; exec — detailed match with groups
 (bind date-rx (regex "(\\d{4})-(\\d{2})-(\\d{2})"))
 (bind m (date-rx:exec "2026-04-15"))
-(console:log (get m 0))                ;; → "2026-04-15" (full match)
-(console:log (get m 1))                ;; → "2026" (group 1)
+(consl:log-lines #a((get m 0) (get m 1)))
+;; → "2026-04-15" (full match), "2026" (group 1)
 ```
 
 ### String Methods
@@ -48,9 +50,11 @@ For `replace` and `split`, bind the string first:
 For iterating all matches, `match-all` returns an iterator:
 
 ```lisp
+(import "@lykn/consl" consl)
+
 (bind text "The year 2026 in month 04 on day 15")
 (for-of m (text:match-all (regex "(\\d+)" "g"))
-  (console:log (get m 0)))
+  (consl:log (get m 0)))
 ;; → "2026", "04", "15"
 ```
 

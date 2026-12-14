@@ -18,8 +18,9 @@ For data transformations — `map`, `filter`, `reduce`. Preferred because they'r
 For effectful iteration — logging, DOM updates, side effects:
 
 ```lisp
+(import "@lykn/consl" consl)
 (for-of item items
-  (console:log item))
+  (consl:log item))
 ```
 
 Use `for-of` when you need to *do* something with each element rather than *produce* something from it.
@@ -29,7 +30,8 @@ Use `for-of` when you need to *do* something with each element rather than *prod
 JavaScript's `.forEach` — similar to `for-of` but as a method:
 
 ```lisp
-(items:for-each (fn (:any item) (console:log item)))
+(import "@lykn/consl" consl)
+(items:for-each (fn (:any item) (consl:log item)))
 ```
 
 `for-each` can't `break` or `return` from the enclosing function. Prefer `for-of` when you need early exit.
@@ -39,8 +41,9 @@ JavaScript's `.forEach` — similar to `for-of` but as a method:
 For index-based access or performance-critical iteration:
 
 ```lisp
+(import "@lykn/consl" consl)
 (for (let i 0) (< i items:length) (++ i)
-  (console:log i (get items i)))
+  (consl:log i (get items i)))
 ```
 
 ### What to Avoid

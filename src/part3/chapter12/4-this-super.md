@@ -2,6 +2,10 @@
 
 Surface Lykn has no `this` — Chapter 7 covered the rationale. But `this` and `super` exist in kernel code, and the reader needs to recognize them for JS interop.
 
+These kernel-class snippets use the native host `console` to keep the interop
+example direct. Ordinary application code should import `@lykn/consl` and use
+`consl:log`.
+
 ### `this` in Kernel Code
 
 Inside a `class` body (which uses kernel syntax), `this` accesses instance properties via colon syntax:
