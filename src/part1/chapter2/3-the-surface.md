@@ -4,7 +4,44 @@ The surface is the Department of Functional Safety. Its job is to make it diffic
 
 ### The Functional Commitment
 
-All bindings are immutable. There is no `let` in the surface language, no mutable variable form, no way to rebind a name once it's been bound. `bind` compiles to `const` and there is no alternative.
+Surface bindings are immutable. `bind` names a value in the surrounding scope; surface `let` groups related local bindings around a body. Neither form allows reassignment. Use a `cell` when a value must change over time.
+
+### Sidebar: A local computation and a JavaScript variable
+
+Surface `let` gives several related immutable names a private lexical body. Here the local `count` shadows the outer one only inside that body; the final form is the result.
+
+```lisp
+(bind count 10)
+(console:log (let (count (+ count 1)) count))  ;; stdout: 11
+(console:log count)                            ;; stdout: 10
+```
+
+`(kernel:let ...)` instead creates JavaScript's reassignable `let` in its enclosing JavaScript block:
+
+```lisp
+(kernel:let count 10)
+(kernel:++ count)
+(console:log count)  ;; stdout: 11
+```
+
+Both forms obey lexical scope: surface `let` limits its names to its body; the kernel declaration remains in its enclosing JavaScript block. Use `cell` when ordinary surface code needs explicit state:
+
+```lisp
+(bind count (cell 10))
+(swap! count (fn (:number n) (+ n 1)))
+(console:log (express count))  ;; stdout: 11
+```
+
+An immutable binding fixes its reference, not the contents of a referenced object. JavaScript interoperation can still mutate properties:
+
+```lisp
+(bind scores #a(98 87))
+(bind original scores)
+(scores:push 100)
+(console:log (= original scores) original:length)  ;; stdout: true 3
+```
+
+We chose the Lisp name `let` because overloading `bind` for a local body would collide with its existing declaration patterns, including destructuring. The name does overlap JavaScript's `let`; in surface code, the `kernel:` prefix makes the JavaScript declaration explicit.
 
 If you need mutation — and sometimes you do — the surface provides `cell`: a controlled, explicit container.
 
@@ -74,11 +111,12 @@ The critical word is *exhaustive*. If you add a `(Triangle ...)` variant to `Sha
 
 ### The Surface Form Vocabulary
 
-Eight forms constitute the core of the surface language:
+Nine forms constitute the core of the surface language:
 
 | Form | Purpose | Kernel expansion |
 |---|---|---|
 | `bind` | Immutable binding | `const` |
+| `let` | Scoped immutable bindings and body | nested lexical bindings |
 | `func` | Named function with contracts | `function` + type checks |
 | `fn` / `lambda` | Anonymous function | `=>` or `lambda` + type checks |
 | `type` | Algebraic data type | Constructor functions |
@@ -87,4 +125,4 @@ Eight forms constitute the core of the surface language:
 | `cell` | Mutable container | `{ value: x }` |
 | `macro` | User-defined syntax | Expansion-time transform |
 
-Eight forms and a macro system. That's the surface language. Everything else — `assoc`, `dissoc`, `conj`, threading macros, `if-let`, `when-let` — is built from these primitives or provided as standard macros. The same Lisp insight, applied one more time: a small set of primitives, composed through macros, can express everything.
+Nine forms and a macro system. That's the surface language. Everything else — `assoc`, `dissoc`, `conj`, threading macros, `if-let`, `when-let` — is built from these primitives or provided as standard macros. The same Lisp insight, applied one more time: a small set of primitives, composed through macros, can express everything.

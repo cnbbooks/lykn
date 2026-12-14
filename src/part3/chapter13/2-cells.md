@@ -1,6 +1,6 @@
 ## Cells: Controlled Mutation
 
-Four forms, one concept. Cells are the only mutation mechanism in surface Lykn.
+Four forms, one concept. Cells are surface Lykn's explicit state container. Kernel passthrough and JavaScript interoperation still have ordinary JavaScript mutation semantics.
 
 ### The Four Forms
 

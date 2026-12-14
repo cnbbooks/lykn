@@ -43,7 +43,7 @@ Each call to `counter` updates the same cell. The cell is captured by the closur
 
 ### Why Immutability Helps
 
-In JavaScript, a closure over a `let` variable can be surprised by a later reassignment:
+In JavaScript, a closure over a JavaScript `let` variable can observe a later reassignment:
 
 ```javascript
 let greeting = "Hello";
@@ -52,7 +52,7 @@ greeting = "Goodbye";
 greet("World");  // → "Goodbye, World!" — surprise!
 ```
 
-In Lykn, `bind` is `const`. The value a closure captures will never change behind its back (unless the captured value is a cell, in which case the mutation is explicit and deliberate). Pure closures in Lykn are safe by default.
+In Lykn, both `bind` and surface `let` create immutable bindings. A closure's captured binding cannot later be reassigned. If it holds a cell, the contained value can change explicitly; if it holds an object, the object's properties retain ordinary JavaScript semantics. Binding immutability keeps the name stable without freezing every referenced value.
 
 ### The Lambda Papers Connection
 

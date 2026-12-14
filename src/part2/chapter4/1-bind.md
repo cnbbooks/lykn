@@ -1,6 +1,7 @@
-## `bind`: One Form to Rule Them All
+## `bind`: Naming Values That Belong Here
 
-JavaScript has three ways to declare a variable. Lykn has one. This is not a limitation — it is a decision, arrived at after careful consideration of the alternatives and a frank assessment of the damage the alternatives have done.
+Most values need a name in the surrounding scope. Lykn uses `bind` for that job. When several related names belong only to one computation, surface `let` gives them a smaller lexical home. Both forms create immutable bindings; `let` also keeps its body and local names together.
+See [the `let` sidebar in the surface overview](../../part1/chapter2/3-the-surface.md#sidebar-a-local-computation-and-a-javascript-variable) for the comparison with `kernel:let`, cells, and object references.
 
 ### The Basics
 
@@ -18,7 +19,36 @@ const active = true;
 const scores = [98, 87, 92, 100];
 ```
 
-`bind` compiles to `const`. Always. No exceptions. No flags. No configuration options. The binding is immutable — once `name` is `"Duncan"`, it stays `"Duncan"`. If you later write `(bind name "Someone Else")` in the same scope, the compiler will object, and it will be right to do so.
+`bind` compiles to `const`. The binding is immutable — once `name` is `"Duncan"`, it stays `"Duncan"`. If you later write `(bind name "Someone Else")` in the same scope, the compiler will object, and it will be right to do so.
+
+### Choosing `bind` or `let`
+
+Use `bind` when the name belongs to the surrounding scope. Use `let` when related intermediate values belong only to one calculation. Its binding list is sequential: each initializer can use the outer scope and earlier local names, and the body can use all of them. The final body form supplies the result.
+
+```lisp
+(bind invoice-total
+  (let (subtotal 40
+        tax-rate 0.1
+        tax (* subtotal tax-rate)
+        total (+ subtotal tax))
+    total))
+
+(console:log invoice-total)  ;; → 44
+```
+
+The local names `subtotal`, `tax-rate`, `tax`, and `total` do not become names in the surrounding scope. The outer `bind` keeps the result that other forms need.
+
+The binding list also accepts the destructuring patterns and type annotations used by declarations. Here an array pattern introduces two local names, and a typed local names the final calculation. The last body form supplies the result:
+
+```lisp
+(bind pair #a(7 35))
+(console:log
+  (let ((array subtotal fee) pair
+        :number total (+ subtotal fee))
+    total))  ;; → 42
+```
+
+A typed entry uses `:type name initializer`, as in `(let (:number count 42) count)`. Initializers run once from left to right. Each one can see the enclosing scope and earlier local bindings, but a binding cannot see itself in its own initializer. An outer binding with the same name remains visible there.
 
 ### Type Annotations
 
@@ -50,6 +80,6 @@ The type keyword (`:number`, `:string`, `:boolean`, etc.) sits between `bind` an
 
 ### What `bind` Is Not
 
-`bind` is not a variable declaration. Variables, by definition, vary. `bind` creates a *binding* — a name permanently attached to a value. The distinction is not merely semantic. It changes how you think about your program: instead of "what is `x` now?" you ask "what is `x`?" The answer doesn't depend on when you ask.
+`bind` and surface `let` are not mutable variable declarations. They create *bindings* — names attached to values for their lexical lifetime. The distinction changes how you think about your program: instead of "what is `x` now?" you ask "what value does this binding name?"
 
-This is the functional commitment described in Chapter 2: all surface-language bindings are immutable. If you need a value that changes over time, that's a `cell` — a controlled, explicit mutable container. Cells are their own concept, with their own chapter (Ch 13). `bind` is for values that don't change, which, it turns out, is most of them.
+This is the functional commitment described in Chapter 2: surface bindings are immutable. If you need a value that changes over time, use a `cell` — a controlled, explicit mutable container. Cells are their own concept, with their own chapter (Ch 13). The kernel escape is available for JavaScript interoperation, as the next section explains.
