@@ -60,7 +60,7 @@ If you need mutation — and sometimes you do — the surface provides `cell`: a
 
 (bind counter (cell 0))
 (swap! counter (=> (n) (+ n 1)))
-(console:log (express counter))  ;; → 1
+(consl:log (express counter))  ;; → 1
 ```
 
 ```javascript
