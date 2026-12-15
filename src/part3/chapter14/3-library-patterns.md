@@ -2,6 +2,52 @@
 
 Practical patterns for common interop scenarios.
 
+These examples import `@lykn/consl`. Set up that local package as described in Chapter 1, *Installing Lykn*. The [`@lykn/consl` README's local-package instructions](https://github.com/lykn-lang/lykn/blob/425d4c2df79e53575da2cf8b1f9bf7b359b9fb95/lib/consl/README.md#local-package-resolution) explain the repository and consumer mappings.
+
+### A checked nested selection
+
+`alias :object nested` selects the input object's `nested` property and checks that selected value as an object. The name `nested` there is the selector key; `child` is the leaf binding the function returns. The separate outer `nested` value makes the distinction visible. The getter records one selection for each call:
+
+```lisp
+(import "@lykn/consl" consl)
+
+(bind nested (obj :child 999))
+(bind getter-calls (array))
+(bind valid-source (obj))
+(Object:defineProperty valid-source "nested"
+  (obj :get
+    (fn ()
+      (do
+        (getter-calls:push "valid")
+        (obj :child 7)))))
+
+(func selected-child
+  :args ((object (alias :object nested
+                        (object (default :number child 7)))))
+  :returns :number
+  :body child)
+
+(consl:log "valid" (selected-child valid-source)
+           "getter calls" getter-calls)
+
+(bind invalid-source (obj))
+(Object:defineProperty invalid-source "nested"
+  (obj :get
+    (fn ()
+      (do
+        (getter-calls:push "invalid")
+        "not an object"))))
+
+(try
+  (consl:log "invalid" (selected-child invalid-source))
+  (catch error
+    (consl:log "caught" error:name error:message)))
+
+(consl:log "outer nested" nested "getter calls" getter-calls)
+```
+
+The checked call returns `7` and records one `valid` getter call. The string selected by the second getter produces `TypeError selectedChild: arg 'nested' expected object, got string`, which the `try` catches. The outer value is still `{ child: 999 }`. With `lykn compile --strip-assertions`, that runtime object check is removed: the string is accepted and the defaulted `child` value is `7`.
+
 ### Callback-Based APIs
 
 Most JavaScript APIs accept callbacks. `fn` (arrow functions, no `this` binding) handles these naturally:
