@@ -44,9 +44,9 @@ Every `func` has a name, followed by keyword-labeled clauses:
 
 **`:args`** lists the typed parameters. Every parameter requires a type keyword. `:any` is the explicit opt-out for untyped parameters. Bare symbols — `(func add :args (a b) ...)` — are a compile error.
 
-**`:returns`** declares the return type. For an ordinary typed result, the compiler emits a `return` statement on the last body expression and checks that value. `:returns :void` explicitly suppresses the last-expression return. Without `:returns`, a single-clause `func` returns its last body expression.
+**`:returns`** declares the return type. For an ordinary typed result, the compiler emits a `return` statement on the last body expression and checks that value. `:returns :void` suppresses the implicit last-expression return and its return-type check. An explicit `(return value)` remains as written. Without `:returns`, a single-clause `func` returns its last body expression.
 
-**`:body`** contains all remaining expressions. Everything after `:body` is the function body. In a single-clause `func`, the final expression is returned unless `:returns :void` requests no return. Earlier expressions run as statements:
+**`:body`** contains all remaining expressions. Everything after `:body` is the function body. Earlier expressions run as statements:
 
 ```lisp
 (import "@lykn/consl" consl)
@@ -92,9 +92,27 @@ function logMessage(msg) {
 }
 ```
 
-`consl.log` returns `undefined`, so this example's function result is
-`undefined`. Add `:returns :void` when the function should have no
-last-expression return; the compiler then emits no `return` statement.
+`consl.log` returns `undefined` in this example. To see the effect of
+`:returns :void` on a different final expression, run the module below.
+
+Use the local `@lykn/consl` package described in Chapter 1, *Installing Lykn*,
+and in the [`@lykn/consl` README's local-package instructions](https://github.com/lykn-lang/lykn/blob/425d4c2df79e53575da2cf8b1f9bf7b359b9fb95/lib/consl/README.md#local-package-resolution).
+
+```lisp
+(import "@lykn/consl" consl)
+
+(func implicit-void :args () :returns :void
+  :body 41)
+
+(func explicit-void :args () :returns :void
+  :body (return 42))
+
+(consl:log (implicit-void) (explicit-void))
+```
+
+The module prints `undefined 42` in both checked and stripped builds.
+The first function suppresses its implicit result. The second keeps its
+explicit return value.
 
 ### camelCase
 

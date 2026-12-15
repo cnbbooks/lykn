@@ -1,6 +1,6 @@
 ## Lykn's Type Keywords
 
-Lykn's type keywords are not a type system. They are a safety net — runtime checks that fire at boundaries (function entry, binding sites) and catch type errors before they propagate. In development, they throw clear errors. In production, they vanish.
+Lykn's type keywords are not a type system. They are a safety net — runtime checks that fire at boundaries (function entry, binding sites) and catch type errors before they propagate. Checked `lykn compile` includes those checks, while `lykn compile --strip-assertions` removes them.
 
 ### The Full Table
 
@@ -15,14 +15,25 @@ Lykn's type keywords are not a type system. They are a safety net — runtime ch
 | `:symbol` | `typeof x === "symbol"` | |
 | `:bigint` | `typeof x === "bigint"` | |
 | `:any` | *(no check)* | Explicit opt-out |
-| `:void` | *(return type only)* | No return value |
+| `:void` | No value check. Return annotation only. | Suppresses the implicit final-expression return and its return-type check. An explicit `return` remains as written. |
 | `:promise` | `x instanceof Promise` | Async returns |
 
-This table is worth memorizing. Every type keyword in Lykn maps to a specific runtime check, and that check is exactly what you'd write by hand if you were being careful. The difference is that Lykn writes it for you, every time, without forgetting.
+Each value-checking keyword in this table maps to a runtime check, and that check is exactly what you'd write by hand if you were being careful. Use `:void` only after `:returns`. The compiler checks annotation placement in both modes. Both checked and stripped compilation reject the following parameter annotation.
+
+```text
+(func inspect-void
+  :args (:void value)
+  :returns :void
+  :body value)
+```
+
+The compiler reports `:void is only supported in :returns` at the misplaced annotation.
+
+For how `:returns :void` affects a function body, see Chapter 7, *`func`: Named Functions*.
 
 ### Where Type Keywords Appear
 
-Type keywords appear in four places, and all four generate enforcement:
+The examples below show how value annotations work on parameters, constructor fields, and bindings.
 
 ```lisp
 ;; 1. Function parameters — runtime check
@@ -41,7 +52,7 @@ Type keywords appear in four places, and all four generate enforcement:
 (bind :number result (compute-something))
 ```
 
-The same type keywords produce the same runtime checks everywhere. `func`, `fn`, `type`, and `bind` all use the identical check expressions from the table above. For `bind` specifically, the compiler is smart about literals: `(bind :number x 42)` emits no runtime check because `42` is obviously a number. `(bind :number x "hello")` is a compile error because the mismatch is statically visible. Only non-literal initializers get runtime checks.
+The value-checking keywords use the checks from the table above in `func`, `fn`, `type`, and `bind`. For `bind` specifically, the compiler is smart about literals: `(bind :number x 42)` emits no runtime check because `42` is obviously a number. `(bind :number x "hello")` is a compile error because the mismatch is statically visible. Only non-literal initializers get runtime checks.
 
 ### What the Check Looks Like
 
