@@ -1,15 +1,24 @@
 ## The Parallel JS Surface Compiler
 
-The Rust compiler has a parallel JS implementation — a reference compiler in `packages/lykn/surface.js` that implements all surface forms as macros using the DD-13 pipeline. It's the same compiler the browser shim uses.
+The repository also maintains a JavaScript surface compiler in
+`packages/lang/surface.js`, with its package entry point in
+`packages/lang/mod.js`. This path supports the JavaScript and Deno workflows
+and the browser shim.
 
-### Why Two Compilers?
+### Two Implementation Paths
 
-**The JS compiler is the reference**: canonical test fixtures, easier to iterate during design. It was written first and defines the semantics.
+The Rust CLI and JavaScript package implement surface compilation for their
+respective environments. Cross-compiler tests compare the outputs they are
+designed to compare, such as expanded or emitted forms. Those tests do not
+establish that the JavaScript path reports every native analysis diagnostic.
 
-**The Rust compiler is the production tool**: faster, emits diagnostics, runs analysis. It's what `lykn compile` invokes.
-
-**Cross-compiler tests verify agreement**: both compilers produce identical kernel output for the same input. This means the surface language is defined by its *expansion rules*, not by either implementation. A surface form's definition is: "what kernel forms does it produce?" Both compilers answer the same way.
+In particular, the native closed-family `match` check depends on the Rust
+analyzer proving a fresh local constructor subject and its owner family. This
+chapter makes no JavaScript or browser coverage-parity claim for that policy.
 
 ### In the Browser
 
-The browser shim (Ch 27) bundles the JS surface compiler + the JS kernel compiler. When a `<script type="text/lykn">` tag is compiled in the browser, it runs through the JS pipeline — the same reference implementation that defines the semantics. The Rust compiler isn't available in the browser; the JS compiler is.
+The browser shim uses the JavaScript surface compiler and JavaScript kernel
+compiler. The Rust CLI is not part of that browser route. Both paths remain
+useful, but their diagnostics and analysis capabilities should be described
+according to the route that actually produces them.

@@ -1,17 +1,29 @@
 ## Maranget's Algorithm
 
-One algorithm, two consumers.
+Lykn's native analyzer reuses Maranget's pattern usefulness machinery. A
+pattern matrix represents clauses as rows and the values being tested as
+columns. To ask whether a case is handled, the algorithm specializes the
+matrix for that constructor and recursively checks the remaining columns. A
+candidate that is still useful identifies an uncovered case or a reachable
+clause.
 
-Maranget's algorithm works on a *pattern matrix*: each row is a clause, each column is a parameter position. The algorithm *specializes* the matrix by testing each constructor and recursively checking the remaining matrix. If any specialization produces an empty matrix — no clause handles it — the match is non-exhaustive.
+### For `match` Coverage
 
-### For `match` Exhaustiveness
-
-The pattern matrix is the match clauses. Non-exhaustive → compile error with a message naming the missing variant.
+For a subject whose fresh local constructor and complete owner family have been
+proved, the native checker asks whether each declared owner case is useful
+against the unguarded rows. A missing case becomes a diagnostic at the match
+site. Guards and literal or structural payload constraints do not provide
+whole-case coverage. Subjects outside that proof retain the existing native
+root-match checks; this chapter does not promise exhaustive analysis of every
+expression. Chapter 10's exhaustiveness section describes the bounds and
+fallback practice in more detail.
 
 ### For `func` Overlap Detection
 
-The pattern matrix is the clause signatures. Two rows that both match the same input → overlap → compile error.
+For multi-clause `func` definitions, the same usefulness machinery helps
+identify clauses that overlap. The question differs: the match checker looks
+for an uncovered owner case, while overlap checking asks whether a new clause
+accepts an input already accepted by an earlier clause.
 
-### The Provenance
-
-Published by Luc Maranget at JACM 2008. Used by Rust, OCaml, and Haskell for the same purpose. Lykn's implementation is a direct application of the published algorithm. The reader who wants the details should read the paper; the reader who wants the benefit already has it — every `match` and multi-clause `func` in the book has been checked by this algorithm.
+The two consumers share pattern-analysis code. Their evidence and policies
+remain specific to the construct being checked.

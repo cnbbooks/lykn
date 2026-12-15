@@ -1,37 +1,55 @@
 ## The Three Compilation Phases
 
-After macro expansion, the surface compiler runs three phases.
+The native prepare-source path resolves configured imports and expands macros
+before analysis. The surface analyzer then runs three phases.
 
 ### Phase 1: Collection
 
 Build the type registry and function signatures.
 
-- Scan for `type` definitions: register constructors, field names, field types, blessed type flags (`Option`, `Result`)
-- Scan for `func` signatures: register arities, type keywords, multi-clause dispatch signatures
-- Load prelude: `Option` and `Result` from `lykn/core`, auto-imported into every module
+- Scan `type` definitions to register constructors, fields, field types, and
+  blessed-type metadata.
+- Scan `func` signatures to register arities, type keywords, and multi-clause
+  dispatch signatures.
+- Register built-in `Option` and `Result` metadata for analysis. This registry
+  metadata makes their types and constructors known to the checker; it is not
+  an implicit runtime import or a mandatory `lykn/core` module.
 
 ### Phase 2: Analysis
 
-Check correctness using the collected information.
+Check the collected source information before emission.
 
-**Exhaustiveness checking** (DD-21): For every `match` expression, verify all variants are covered. Uses Maranget's algorithm. Guards make clauses partial — they don't count toward coverage.
+**Match coverage**: the native checker can prove a closed local ADT family
+when the subject is a fresh fielded constructor call and the compiler can
+resolve its owner and cases. It then checks all unguarded rows against that
+family. Other root matches retain the existing checks; this proof does not
+promise recursive coverage for every nested expression or arbitrary subject.
 
-**Overlap detection**: For every multi-clause `func`, verify no two clauses accept the same argument types. Same algorithm, different consumer.
+**Function overlap**: for multi-clause `func` definitions, check whether two
+clauses accept overlapping inputs. This is another consumer of the pattern
+analysis machinery.
 
-**Scope tracking**: Track every binding introduced by `bind`, `func`, `fn`, destructuring, `for-of`, `try`/`catch`. Detect unused bindings (warnings) and undefined references (errors).
+**Scope tracking**: track bindings introduced by `bind`, `func`, `fn`,
+destructuring, loops, and `try`/`catch`. Report unused bindings and undefined
+references according to the existing analysis rules.
 
-**Type inference from patterns**: Constructor patterns infer the matched type. Mixed constructors from different types are a compile error.
+Constructor patterns can inform existing root-match diagnostics, but they do
+not prove which value is being matched. The closed-family check instead follows
+the subject's local producer and typed owner/case identity.
 
 ### Phase 3: Emission
 
 Transform the analyzed surface AST into kernel forms.
 
-- `func` → `function` with type checks, contracts, dispatch chain
-- `bind` → `const` with type check if annotated (DD-24)
-- `fn` → `=>` with type checks
-- `type` → constructor functions with field validation
-- `match` → nested `if` chains (IIFE in value position)
-- `cell` → `{ value: x }`, threading macros → nested calls or IIFEs
-- `--strip-assertions` → type checks and contracts removed
+- `func` becomes functions with type checks, contracts, and dispatch chains.
+- `bind` becomes a `const`, with a type check when annotated.
+- `fn` becomes an arrow function with its applicable checks.
+- `type` becomes constructor functions with field validation.
+- `match` becomes branches, using an IIFE in value position.
+- `cell` becomes an object, and threading forms become nested calls or IIFEs.
+- `--strip-assertions` removes runtime type checks and contracts; it does not
+  skip static analysis.
 
-The emitter produces kernel forms that feed into the JS kernel compiler (Ch 32) or the Rust codegen. The full pipeline from surface source to JavaScript is complete.
+The emitted kernel forms feed the JavaScript compiler or Rust code generator.
+They are implementation stages in the compiler, not separate workflows for
+ordinary Lykn users.

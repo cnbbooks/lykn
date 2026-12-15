@@ -1,51 +1,88 @@
-## Exhaustiveness: The Safety Guarantee
+## Exhaustiveness: A Bounded Safety Check
 
-Non-exhaustive `match` is a compile error. Not a warning. Not a linter suggestion. An error that prevents compilation.
+The native compiler reports a missing case when it can prove that a match
+subject comes from a fresh local fielded constructor and can resolve that
+constructor to its complete local ADT family. In that case, every possible
+case in the owner family must be covered by unguarded rows, or the source must
+include an explicit fallback.
 
-### The Rules
+For example, this binding initializer leaves out `Empty`:
 
-**ADT matches**: every variant must be covered, either explicitly or by `_`:
-
-```lisp
-;; COMPILE ERROR: non-exhaustive — missing None
-(match opt
-  ((Some v) v))
+```text
+(type Shape (Filled :number amount) Empty)
+(bind amount (match (Filled 7) ((Filled value) value)))
 ```
 
-**Literal matches on open types**: `_` is required — the compiler can't enumerate every possible number or string:
+The native `lykn check` and `lykn compile` commands reject it with a
+`non-exhaustive match: missing 'Empty'` diagnostic. `compile
+--strip-assertions` rejects the same source for the same reason: coverage is a
+semantic check and does not disappear when runtime assertions are stripped.
 
-```lisp
-;; COMPILE ERROR: no wildcard for open type
-(match status
-  (200 "ok")
-  (404 "not found"))
+### What the closed-family proof establishes
+
+The subject supplies the owner evidence. Arm names alone do not: a foreign,
+shadowed, imported, aliased, or arbitrary object does not become a proven local
+ADT subject just because its arms mention familiar constructors. The new proof
+requires a fresh fielded-constructor subject; a bare zero-field value such as
+`Empty` is outside that subject route, although `Empty` remains a sibling case
+when a fresh `Filled` subject is checked. The proof is deliberately limited to
+cases the native compiler can identify and inspect safely.
+
+**Guards make clauses partial.** A guarded row does not count toward coverage,
+even when its guard is the literal `true`. The checker treats guarded rows
+conservatively rather than evaluating guards for the coverage matrix, so keep
+an unguarded row or a fallback for that case.
+
+When every row is guarded, none contributes to the matrix:
+
+```text
+(type Shape (Filled :number amount) Empty)
+(bind amount
+  (match (Filled 7)
+    ((Filled value) :when true value)
+    (Empty :when true 0)))
 ```
 
-**Boolean matches**: `true` + `false` = exhaustive. No `_` needed.
+The native CLI rejects this source with both `Filled` and `Empty` missing; a
+literal-true guard is still partial under this conservative rule.
 
-**Guards make clauses partial**: a guarded clause doesn't count toward coverage for its variant.
+**Open values need a fallback.** Numbers and strings have no finite set of
+constructors to enumerate. Boolean literal arms are comparisons too; this
+check does not introduce a general `true`/`false` finite-domain guarantee.
+Use `_` when a value may come from an open boundary or its domain is not proven.
 
-**Nested ADTs**: the compiler tracks all combinations. If you match `(Ok (Some v))` and `(Err e)`, you've missed `(Ok None)`.
+**Nested patterns do not imply a recursive family proof.** A pattern such as
+`(Ok (Some value))` tests nested tags, but it does not by itself establish all
+possible nested payload combinations. Include a fallback when those
+combinations are not handled explicitly.
 
 ### The Escape Hatch
 
-If you genuinely want partial handling, make the crash explicit:
+When partial handling is intentional, say what should happen for the remaining
+values. This fragment belongs inside an existing handler:
 
-```lisp
+```text
 (match status
   (200 (process-ok))
   (404 (not-found))
   (_ (throw (new Error (template "unexpected status: " status)))))
 ```
 
-The crash isn't hidden in a silent fall-through. It's visible in the source, greppable in code review, and intentional. The developer chose to crash on unexpected values — they didn't *forget* to handle them.
+The emitter also keeps a defensive runtime throw for values that reach no
+clause. An explicit fallback makes that behavior visible and reviewable in the
+source.
 
 ### The Algorithm
 
-The compiler uses Maranget's algorithm — the same framework used by Rust and OCaml — to verify that every possible value is covered. It's the same algorithm that checks `func` clause overlap in Chapter 8. One pattern analysis engine, two consumers: `match` for exhaustiveness, `func` for non-overlap.
+Lykn's native match checker uses Maranget's pattern usefulness machinery for
+the proved local owner family and retains the existing root-match checks for
+subjects outside that proof. The same pattern-analysis implementation also
+serves multi-clause `func` overlap checking. These consumers share an engine;
+they do not make arbitrary values or nested payloads into closed domains.
 
 ### Why It Matters
 
-Elm and Rust treat exhaustiveness checking as one of their most valued features. Tang et al. found missing-case bugs in 5% of TypeScript projects — bugs that would have been compile errors with exhaustive matching. Every `switch` in JavaScript that's missing a `default` is a potential bug. Every `if`/`else` chain that doesn't handle a case is a potential crash. `match` makes these impossible.
-
-The Bridgekeeper doesn't ask questions to be cruel. The Bridgekeeper asks questions because the Gorge is real, and the answers matter.
+When the compiler has enough evidence to name a closed local family, a missing
+case can be reported at its match site instead of waiting for an unexpected
+value at runtime. For inputs whose domain is open or not proven, an explicit
+fallback remains the clearest way to make the intended behavior visible.

@@ -1,96 +1,78 @@
-## `match`: Exhaustive Pattern Matching
+## `match`: Structural Pattern Matching
 
-`match` takes an expression and a list of clauses. Each clause has a pattern and a body. The compiler ensures every possible value is handled.
-
-### ADT Patterns
-
-Constructors in patterns are destructurers — the same syntax that builds a value takes it apart:
+`match` evaluates a subject and tries its clauses in order. A pattern can
+compare a literal, test a constructor tag, or bind a value for the clause body.
+For example, a local algebraic data type can describe a value that is either
+filled with an amount or empty:
 
 ```lisp
 (import "@lykn/consl" consl)
 
-(match opt
-  ((Some v) (consl:log "got:" v))
-  (None (consl:log "nothing")))
+(type Shape (Filled :number amount) Empty)
+
+(match (Filled 7)
+  ((Filled amount) (consl:log "filled" amount))
+  (Empty (consl:log "empty")))
 ```
 
-```javascript
-import consl from "@lykn/consl";
+Output:
 
-{
-  const target__gensym0 = opt;
-  if (target__gensym0.tag === "Some") {
-    const v = target__gensym0.value;
-    consl.log("got:", v);
-  } else if (target__gensym0.tag === "None") {
-    consl.log("nothing");
-  } else {
-    throw new Error("match: no matching pattern");
-  }
-}
-```
+> filled 7
 
-The pattern `(Some v)` does two things: checks that `opt.tag === "Some"`, and binds `opt.value` to `v`. Construction and destruction are the same syntax — `(Some 42)` builds; `(Some v)` unbinds.
+The subject here is a fresh call to the local, fielded constructor `Filled`.
+The native compiler can connect that producer to `Shape` and check the complete
+local case family. The unguarded `(Filled amount)` arm covers the payload case;
+`Empty` is a zero-field constructor and is written without a payload. Coverage
+comes from the subject's established owner and its declared cases, not merely
+from names that happen to appear in the arms.
 
-### Literal Patterns
+In this repository, `project.json` maps `@lykn/consl` to the generated package
+under `target/lykn/build/consl/`; run `lykn build` before running the module.
+For a separate consumer, follow the pinned [local package resolution
+instructions](https://github.com/lykn-lang/lykn/blob/e4d431b7612c785ee624df5e69434d41926de7db/lib/consl/README.md#local-package-resolution)
+to stage the package with `lykn dist`, copy it locally, and add the consumer's
+import mapping.
 
-```lisp
-(match status
-  (200 "ok")
-  (404 "not found")
-  (_ "unknown"))
-```
+### Structural object patterns
 
-```javascript
-const target__gensym0 = status;
-if (target__gensym0 === 200) {
-  return "ok";
-}
-if (target__gensym0 === 404) {
-  return "not found";
-}
-{
-  return "unknown";
-}
-```
+An object pattern can select ordinary properties from a plain data object, such
+as an object parsed from JSON. A clause can be written as
+`((obj :ok true :data data) data)`, followed by `(_ "error")` as a fallback.
 
-Literal patterns compare with `===`. The wildcard `_` matches anything and binds nothing.
+This is a structural test on an object. A host `Response` from `fetch` or a DOM
+`Event` may expose inherited properties or accessors, so it is not the same
+kind of value as a plain data object. Use the host API deliberately and keep a
+fallback for inputs whose shape is not known.
 
-### Boolean Patterns
+### Literal patterns and open values
 
-```lisp
-(match flag
-  (true "yes")
-  (false "no"))
-```
+Literal patterns compare values, and `_` matches anything without binding it.
+For example, `(match status (200 "ok") (404 "not found") (_ "unknown"))`.
+Numbers, strings, and values from an open host boundary have no finite set of
+cases for the compiler to enumerate. Include an explicit fallback when those
+are possible subjects.
 
-Two cases, both covered. Boolean `match` is exhaustive without a wildcard — `true` and `false` are the only values.
+`true` and `false` are literal patterns too. Their spelling does not grant a
+general finite-domain coverage proof; use `_` when the subject's domain is not
+otherwise established.
 
-### Nested Patterns
+### Nested patterns
 
-Patterns can nest:
+Patterns may be nested, for example `(Ok (Some value))`. That syntax tests both
+constructor levels at runtime. It does not by itself prove that the compiler
+has an exhaustive description of every nested payload family. When the nested
+value can vary, include an explicit fallback for cases you do not handle.
 
-```lisp
-(match response
-  ((Ok (Some v)) (use v))
-  ((Ok None) (use-default))
-  ((Err e) (handle e)))
-```
+### The wildcard `_`
 
-The compiler generates nested checks: first `response.tag === "Ok"`, then `response.value.tag === "Some"`. Each level of nesting adds an `if` inside an `if`. The output is still a clean if-chain — no recursion, no pattern matching runtime.
+Use `_` for all remaining cases.
 
-### The Wildcard `_`
+Even a match accepted by static analysis keeps a defensive runtime failure if
+no clause matches. A fallback arm makes the behavior for an unexpected value
+visible in the source instead of relying on that final throw.
 
-`_` matches anything and binds nothing. Use it for "all remaining cases":
+### No pattern-matching runtime
 
-```lisp
-(match x
-  (42 "the answer")
-  (_ "something else"))
-```
-
-For ADT matches, `_` covers all variants you haven't listed explicitly. For literal matches on open types (numbers, strings), `_` is required — the compiler can't enumerate every possible number.
-
-### No Runtime Library
-
-Every `match` compiles to a chain of `if` statements with `===` comparisons and `.tag` property checks. No pattern matching runtime. No dispatch table. No overhead beyond what you'd write by hand — and considerably less risk of getting it wrong.
+The compiler emits ordinary tag/property checks and branches. There is no
+pattern-matching runtime library or dispatch table; the generated JavaScript is
+an implementation detail of the source program.

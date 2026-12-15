@@ -1,44 +1,84 @@
 ## `match` Is an Expression
 
-Unlike `switch` and `if`/`else`, `match` can appear in value position:
+`match` can produce a value in demonstrated binding, call-argument, and
+function-body positions. This complete example exercises all three and logs
+the results through the optional console package:
 
 ```lisp
-(bind message
-  (match status
-    (200 "ok")
-    (404 "not found")
-    (_ "unknown")))
+(import "@lykn/consl" consl)
+
+(type Shape (Filled :number amount) Empty)
+
+(bind amount
+  (match (Filled 7)
+    ((Filled value) value)
+    (Empty 0)))
+
+(bind total
+  (+ 10
+    (match (Filled amount)
+      ((Filled value) value)
+      (Empty 0))))
+
+(func selected :args () :returns :number
+  :body (match (Filled total)
+          ((Filled value) value)
+          (Empty 0)))
+
+(consl:log amount)
+(consl:log total)
+(consl:log (selected))
 ```
 
-```javascript
-const message = (() => {
-  const target__gensym0 = status;
-  if (target__gensym0 === 200) {
-    return "ok";
-  }
-  if (target__gensym0 === 404) {
-    return "not found";
-  }
-  {
-    return "unknown";
-  }
-})();
+It logs `7`, then `17`, then `17`.
+
+The first match is a value bound to `amount`; the second is nested as an
+argument to `+`; the last match is the function's tail expression and supplies
+its return value.
+
+The same function position still needs its missing sibling. The following
+source is rejected by the native `lykn check` and both ordinary and stripped
+`lykn compile` commands:
+
+```text
+(type Shape (Filled :number amount) Empty)
+(func selected :args () :returns :number
+  :body (match (Filled 7)
+          ((Filled value) value)))
 ```
+
+Each command reports `non-exhaustive match: missing 'Empty'`. The compiler
+does not infer a complete family from the lone `(Filled value)` arm.
+
+The repository setup and pinned separate-consumer steps are given with the
+first console example in Section 10.3.
 
 ### How It Works
 
-The compiler wraps the match in an IIFE (Immediately Invoked Function Expression) when it appears in value position. Each clause body gets a `return` instead of falling through. The IIFE evaluates immediately and produces the matched value.
+When `match` appears in value position, the compiler wraps its branches in an
+immediately invoked function expression (IIFE). Each selected clause returns
+its value, and the IIFE produces the result of the match.
 
 ### Three Contexts, Three Strategies
 
-The compiler picks the most efficient codegen strategy based on where `match` appears:
+The compiler chooses code generation based on the surrounding expression and
+the checks it must preserve:
 
-- **Statement position**: plain if-chain, no IIFE
-- **Value position**: IIFE with returns (as shown above)
-- **Tail position** (last expression in a `func` with `:returns`): if-chain with `return`, no IIFE — the enclosing function provides the return context
+- **Statement position**: a branch chain, without an IIFE.
+- **Value position**: an IIFE whose branches return values.
+- **Function-body position**: a match supplies the body result. Depending on
+  return-type and contract checks, the emitter may stage that result before
+  returning it; a direct branch `return` is not guaranteed.
 
-The reader doesn't need to think about which strategy the compiler picks. Write `match` anywhere an expression goes, and the compiler handles the rest.
+Write the source expression normally; these are emitter choices. Coverage is a
+separate analysis question. The native closed-family check applies when the
+compiler can prove a fresh local fielded constructor subject and its declared
+owner family. For aliases, host objects, or other subjects outside that proof,
+include an explicit fallback rather than assuming the same closed-domain
+analysis.
 
 ### Why This Matters
 
-JavaScript has no expression-level multi-way dispatch. The ternary operator handles two branches; beyond that, you need `if`/`else` statements assigned to a variable. `match` in value position — `(bind x (match ...))` — is genuinely new to most JavaScript developers, and once they have it, the `if`/`else`-plus-`let` pattern feels like a workaround.
+JavaScript has no built-in expression-level multi-way dispatch. `match` lets a
+program select a value across several branches without manually assigning a
+temporary in an `if`/`else` chain.
