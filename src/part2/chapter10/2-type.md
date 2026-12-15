@@ -79,6 +79,30 @@ Several things are worth noticing in that output:
 
 **All fields require type annotations.** `:any` is the explicit opt-out. Same convention as `func` parameters and `fn` params — if you declare a type, it's enforced.
 
-**Construction-time validation.** `Circle("not a number")` throws `TypeError` in development. Stripped by `--strip-assertions`.
+**Construction-time validation.** Checked native compilation makes `Circle("not a number")` throw `TypeError` when the constructor runs. The explicit `lykn compile --strip-assertions` option removes this runtime field check.
 
 **Constructors are values.** `Some` is a regular function. You can pass it to `map`: `(items:map Some)` wraps every element in `Some`. Constructors compose like any other function.
+
+### A complete field check
+
+This module imports `@lykn/consl`; use the local-package setup in Chapter 1, *Installing Lykn*, and the [`@lykn/consl` README's local-package instructions](https://github.com/lykn-lang/lykn/blob/425d4c2df79e53575da2cf8b1f9bf7b359b9fb95/lib/consl/README.md#local-package-resolution).
+
+`Count` is a fielded constructor function: its `value` field is checked when the constructor runs in checked output. `Unspecified` has no fields, so it is a singleton value rather than a function call. This complete module catches the field error:
+
+```lisp
+(import "@lykn/consl" consl)
+
+(type Measurement
+  (Count :number value)
+  Unspecified)
+
+(consl:log "valid" (Count 12))
+(consl:log "zero-field value" Unspecified)
+
+(try
+  (consl:log "invalid" (Count "twelve"))
+  (catch error
+    (consl:log "caught" error:name error:message)))
+```
+
+The checked output logs `valid { tag: "Count", value: 12 }`, the `Unspecified` object, and `caught TypeError Count: field 'value' expected number, got string`. Compile the same source with `lykn compile --strip-assertions` and the last call instead logs a `Count` object whose `value` is the string `"twelve"`; the runtime field check has been removed.
