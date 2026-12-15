@@ -34,10 +34,14 @@ Render a list of `Block` values to HTML.
        "\n</ul>"))
     ((Blockquote text)
      (template "<blockquote>" (render-inline text) "</blockquote>"))
-    ((Empty) "")))
+    ((Empty) "")
+    (_ (do (throw (new Error "render-block: value is outside Block"))))))
 ```
 
-Every variant of `Block` gets its own rendering arm. The compiler checks exhaustiveness — add a variant, the renderer won't compile until you handle it.
+`block` is an explicit `:any` input, so the source includes an unguarded
+fallback for values outside the listed block forms. The compiler checks a
+declared family when a fresh, proved local ADT value establishes that family.
+This `:any` parameter does not make that closed-family claim.
 
 ### Inline Rendering
 

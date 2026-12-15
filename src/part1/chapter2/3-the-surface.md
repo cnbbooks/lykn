@@ -116,12 +116,23 @@ This is what the kernel *cannot* do. The surface provides `type` for defining al
   :body (match shape
     ((Circle r) (+ "circle with radius " r))
     ((Rect w h) (+ w "×" h " rectangle"))
-    ((Point) "a point")))
+    ((Point) "a point")
+    (_ (do (throw (new Error "describe: value is outside Shape"))))))
 ```
 
-The `type` form defines three constructors: `Circle` (one field), `Rect` (two fields), and `Point` (no fields). Each compiles to a function that returns a tagged object — `{ tag: "Circle", radius: 5 }`. The `match` form compiles to an if-chain that tests the `tag` field and extracts the relevant values.
+The `type` form defines three cases: the fielded constructors `Circle` and
+`Rect`, plus the zero-field singleton value `Point`. The fielded constructors
+compile to functions that return tagged objects, such as
+`{ tag: "Circle", radius: 5 }`. `Point` is already a tagged value and is
+written without a call. The `match` form compiles to an if-chain that tests
+the `tag` field and extracts relevant values.
 
-The critical word is *exhaustive*. If you add a `(Triangle ...)` variant to `Shape` and forget to update the `match`, the compiler refuses to compile. This is a compile error, not a runtime surprise. The kernel has no concept of this — it would happily emit a switch statement with a missing case. The surface catches it before the kernel ever sees the code.
+Here `shape` is an explicit `:any` input, so callers can pass values outside
+`Shape`. The unguarded fallback makes that policy part of the source. For a
+fresh, proved local ADT value, the compiler checks that every declared variant
+is covered. The kernel has no concept of that closed-family proof and would
+happily emit a switch statement with a missing case. The surface catches
+missing declared cases before the kernel sees the code.
 
 ### The Surface Form Vocabulary
 

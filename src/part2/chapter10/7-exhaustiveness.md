@@ -46,10 +46,58 @@ When every row is guarded, none contributes to the matrix:
 The native CLI rejects this source with both `Filled` and `Empty` missing; a
 literal-true guard is still partial under this conservative rule.
 
-**Open values need a fallback.** Numbers and strings have no finite set of
-constructors to enumerate. Boolean literal arms are comparisons too; this
-check does not introduce a general `true`/`false` finite-domain guarantee.
-Use `_` when a value may come from an open boundary or its domain is not proven.
+**A direct `:any` formal needs a source fallback.** The compiler requires a
+fallback when a match's whole subject is an ordinary explicit `:any` parameter,
+as in `(match response ...)`. A nested function that refers to that same
+parameter also qualifies. Here, ordinary means the parameter has no default,
+rest marker, or destructuring. Raw-call formals and aliases are outside this
+rule. The compiler accepts an unguarded wildcard or binding. Constructor-
+looking rows do not prove that callers always pass those constructors. The
+following source is rejected.
+
+```text
+(type Signal Red Green)
+(func describe :args (:any response) :returns :string
+  :body (match response (Red "red") (Green "green")))
+
+non-exhaustive match: an explicit :any subject requires an unguarded fallback
+suggestion: add an unguarded wildcard `_` or binding clause
+```
+
+The same source is rejected by `lykn check`, `lykn compile`, and
+`lykn compile --strip-assertions`. The strip flag does not disable this
+semantic check.
+
+A guarded wildcard or binding stays partial, even when its guard is literally
+`true`. This source is still rejected.
+
+```text
+(func match-guard :args (:any response) :returns :any
+  :body (match response
+    ((obj :code code) code)
+    (rest :when true "guarded")))
+
+non-exhaustive match: an explicit :any subject requires an unguarded fallback
+```
+
+An unguarded binding catches `null` as well as other values. The following
+module logs `null` and then `7`.
+
+```lisp
+(import "@lykn/consl" consl)
+
+(func echo :args (:any value) :returns :any
+  :body (match value (other other)))
+
+(consl:log (echo null))
+(consl:log (echo 7))
+```
+
+This rule checks for a source catchall. It does not infer a domain from arm
+patterns using the closed-family coverage algorithm. Boolean literal arms
+remain comparisons. This rule does not promise a `true`/`false` domain. Other
+annotations, nested payloads and subjects whose origin is not proved by this
+narrow route remain outside it.
 
 **Nested patterns do not imply a recursive family proof.** A pattern such as
 `(Ok (Some value))` tests nested tags, but it does not by itself establish all
@@ -65,7 +113,7 @@ values. This fragment belongs inside an existing handler:
 (match status
   (200 (process-ok))
   (404 (not-found))
-  (_ (throw (new Error (template "unexpected status: " status)))))
+  (_ (do (throw (new Error "status handler: unexpected status")))))
 ```
 
 The emitter also keeps a defensive runtime throw for values that reach no

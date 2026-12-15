@@ -14,24 +14,28 @@ before running this module in a separate local consumer.
 ```lisp
 (import "@lykn/consl" consl)
 
-(bind response (obj :ok true :data 7))
-(match response
-  ((obj :ok true :data value) (consl:log value))
-  (_ (consl:log "other")))
+(func response-label :args (:any response) :returns :string
+  :body (match response
+    ((obj :ok true :data value) (template "data=" value))
+    (_ "other")))
+
+(consl:log (response-label (obj :ok true :data 7)))
+(consl:log (response-label (obj :ok true)))
+(consl:log (response-label null))
 ```
 
-The match stays at module level so its clauses and diagnostics are easy to see.
-With the response above, it logs `7`. Changing only the `response` value gives
-these results:
+`response-label` has an explicit `:any` boundary, so its source match states
+what happens for values outside the response shape. The calls log `data=7`,
+`other`, and `other` in order.
 
 | `response` value | Output |
 | --- | --- |
-| `(obj :ok true :data 7)` | `7` |
+| `(obj :ok true :data 7)` | `data=7` |
 | `(obj :ok true)` | `other` |
 | `null` | `other` |
 
-The fallback handles values whose shape does not match, including an object
-without `:data` and `null`.
+The fallback handles a value for which no clause is selected. It does not
+catch errors from property reads, guards, or a selected clause body.
 
 **Keywords are property names; their values are patterns.** In
 `(obj :ok true :data value)`, `:ok` and `:data` name properties. The pattern
@@ -71,13 +75,15 @@ The diagnostic is `warning: unreachable match clause`, and the program logs
 Structural patterns describe open data. The compiler cannot enumerate every
 object shape an API might return, so an unconditional `_` makes the program's
 choice explicit. You can return a value, log a message, or throw an error from
-that fallback body. For example, `(_ (throw (new Error "unexpected response")))`
-chooses to throw when no pattern matches. The `throw` is an action inside the
-fallback arm; it is not a different fallback pattern.
+that fallback body. A source `throw` belongs in the fallback arm body. Wrap it
+in `do` to keep it as a value in this position, as in
+`(_ (do (throw (new Error "unexpected response"))))`. This body throws when
+no pattern matches.
 
-The current checker does not yet require a fallback for every structural-only
-match. This complete match still compiles, even though an object missing `data`
-or `null` reaches no clause:
+The rule applies when a match's whole subject is an ordinary `:any` parameter,
+as in `(match response ...)`. It does not apply to the module-bound subject
+below. That structural-only match still compiles. An object missing `data` or
+`null` reaches no clause in this example.
 
 ```lisp
 (import "@lykn/consl" consl)
@@ -88,5 +94,5 @@ or `null` reaches no clause:
 ```
 
 At runtime, the missing-key input throws `match: no matching pattern`. Replacing
-the binding with `null` has the same result. Add `_` when the value can be an
-open shape, even though this compiler version does not enforce that choice.
+the binding with `null` has the same result. Add `_` for an open module-bound
+value because the compiler does not yet require one for this subject.

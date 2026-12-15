@@ -12,7 +12,8 @@ Deno KV is a built-in key-value store — persistent, async, zero configuration.
     ((Entry code url created-at clicks)
      (await (kv:set #a("urls" code)
        (obj :code code :url url
-            :created-at created-at :clicks clicks))))))))
+            :created-at created-at :clicks clicks))))
+    (_ (do (throw (new Error "save-entry: value is outside Entry"))))))))
 
 (export (async (func get-entry
   :args (:string code)

@@ -29,7 +29,8 @@ The same problem, two solutions.
   :returns :number
   :body (match shape
     ((Circle r) (* Math:PI r r))
-    ((Rect w h) (* w h))))
+    ((Rect w h) (* w h))
+    (_ (do (throw (new Error "area: value is outside Shape"))))))
 
 (bind shapes #a((Circle 5) (Rect 3 4)))
 (bind areas (shapes:map (fn (:any s) (area s))))
@@ -39,7 +40,7 @@ The same problem, two solutions.
 
 The `type`/`match` version:
 - No `this`, no `new`, no inheritance chain
-- **Exhaustive `match`** — add a `Triangle` variant, the compiler tells you everywhere you forgot to handle it
+- **Exhaustive local ADT matches** — the compiler checks declared variants when a fresh local value proves the subject type. A direct `:any` input also needs an explicit fallback.
 - **Functions separate from data** — add new operations without modifying the type
 - **Data is transparent** — `console.log` shows `{tag: "Circle", radius: 5}`, not `Circle {}`
 
@@ -51,6 +52,10 @@ The class version:
 
 ### The Recommendation
 
-Start with `type`/`match`. The compiler catches missing cases. The data is inspectable. The functions are composable. Reach for classes when interop, frameworks, or engine-enforced privacy require it.
+Start with `type`/`match`. For a fresh, proved local ADT, the compiler catches
+missing cases. A direct `:any` parameter needs a source fallback because
+callers may pass other values. The data is inspectable. The functions are
+composable. Reach for classes when interop, frameworks, or engine-enforced
+privacy require it.
 
 Neither is wrong. But in a language that provides exhaustive pattern matching, the class hierarchy is rarely the tool you need first.
