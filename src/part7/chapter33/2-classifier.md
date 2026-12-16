@@ -10,7 +10,7 @@ The classifier turns the reader's generic s-expression tree into a *typed* surfa
 (-> x (+ 3))     → SurfaceForm::ThreadFirst { initial, steps, ... }
 ```
 
-If the head symbol isn't a known surface form, the classifier checks if it's a kernel form. If so, it creates `SurfaceForm::KernelPassthrough` — the surface compiler passes it through without analysis (Ch 14).
+If the head symbol isn't a known surface form, the classifier checks if it's a kernel form. A match produces `SurfaceForm::KernelPassthrough`, which retains the raw kernel structure for later handling and emission (Ch 14). Native validation still checks supported expression roles, and analysis tracks reads in supported positions such as standalone member atoms and `get` operands.
 
 ### Why Classify?
 
