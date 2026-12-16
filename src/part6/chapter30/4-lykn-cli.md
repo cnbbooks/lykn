@@ -76,6 +76,24 @@ lykn compile packages/my-app/mod.lykn --kernel-json
 
 Use `lykn compile` for inspection and one-off outputs. Use `lykn build` for normal workspace builds.
 
+Compilation also prints warnings to standard error. Save this example as
+`example.lykn`.
+
+```lisp
+(bind unused 42)
+(console:log "ready")
+```
+
+```sh
+lykn compile example.lykn
+lykn check example.lykn
+```
+
+The compile command reports `unused binding 'unused'` on standard error and
+still emits JavaScript. A successful `lykn check` reports that the file is OK.
+Its successful output does not include the unused-binding warning shown by
+`compile`.
+
 ### `lykn check` / `lykn fmt` / `lykn lint`
 
 ```sh

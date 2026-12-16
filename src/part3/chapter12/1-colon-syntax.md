@@ -50,6 +50,19 @@ response.data.users.length;
 
 Each colon becomes a dot. The compiler splits the atom on `:` and generates a chain of `MemberExpression` nodes.
 
+The first name is the receiver. The remaining names are properties of that
+receiver. In this complete example, `person` is used and the separate binding
+`name` is unused. The property `name` does not refer to that binding.
+
+```lisp
+(bind person (obj :profile (obj :name "Ada")))
+(bind name "unused")
+(console:log person:profile:name)
+```
+
+Compiling prints an unused-binding warning for `name`. Running the program
+prints `Ada`.
+
 ### camelCase in Action
 
 Each segment of a colon-separated atom gets independent camelCase conversion:
