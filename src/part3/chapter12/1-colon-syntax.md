@@ -50,6 +50,16 @@ response.data.users.length;
 
 Each colon becomes a dot. The compiler splits the atom on `:` and generates a chain of `MemberExpression` nodes.
 
+The first name is the receiver. Reading a property uses that binding, while
+the later names identify properties on the values reached along the way.
+Here `person` is used, and `profile` and `name` need no separate bindings.
+
+```lisp
+(bind person (obj :profile (obj :name "Ada")))
+(bind display-name person:profile:name)
+(console:log display-name)
+```
+
 ### camelCase in Action
 
 Each segment of a colon-separated atom gets independent camelCase conversion:

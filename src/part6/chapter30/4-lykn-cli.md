@@ -76,6 +76,19 @@ lykn compile packages/my-app/mod.lykn --kernel-json
 
 Use `lykn compile` for inspection and one-off outputs. Use `lykn build` for normal workspace builds.
 
+For example, save this as `member-reference.lykn`.
+
+```lisp
+(bind unused 1)
+(bind person (obj :name "Ada"))
+(console:log person:name)
+```
+
+Running `lykn compile member-reference.lykn` emits JavaScript and reports
+`unused binding 'unused'` on the diagnostic stream. The receiver `person`
+is used by `person:name`, and `name` is a property. Compilation still
+succeeds with the warning.
+
 ### `lykn check` / `lykn fmt` / `lykn lint`
 
 ```sh
@@ -84,6 +97,10 @@ lykn fmt packages/my-app/mod.lykn
 lykn fmt -w packages/my-app/*.lykn test/*.lykn
 lykn lint packages/my-app test
 ```
+
+`lykn check member-reference.lykn` reports a successful check when the source
+passes semantic validation. Successful checks discard unused-binding warnings.
+Use `lykn compile` to see those warnings.
 
 `lykn lint` is a Lykn-source linter. It does not replace `deno lint` for generated or hand-written JavaScript, and `deno lint` does not replace it for source-language traps.
 

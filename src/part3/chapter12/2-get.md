@@ -41,3 +41,16 @@ user:name                      ;; → user.name
 ```
 
 The keyword form — `(get obj :name)` — is equivalent to `obj:name` in most cases. It appears in `match` patterns, `assoc`/`dissoc`, and other surface forms where the property name is syntactically a keyword argument.
+
+The receiver is a binding read in each example. A variable key is also read,
+whereas a keyword or string supplies property data directly. No binding named
+`name` is needed for the last two lookups below.
+
+```lisp
+(bind user (obj :name "Ada"))
+(bind field "name")
+(bind dynamic-name (get user field))
+(bind keyword-name (get user :name))
+(bind string-name (get user "name"))
+(console:log dynamic-name keyword-name string-name)
+```
