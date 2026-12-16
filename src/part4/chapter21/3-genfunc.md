@@ -74,6 +74,84 @@ Generators are iterable — they implement the iteration protocol automatically:
 
 The manual calls stay separate: each result is logged before the next call advances the same iterator.
 
+### Two Selections from One Iterable
+
+A named synchronous generator can select two typed parent objects through one
+array formal. The iterable below records when Lykn consumes and closes it. The
+setup runs when `read-two` is called. The selected-parent checks and body wait
+until the first `next()`.
+
+```lisp
+(bind _trace (array))
+
+(func selected :args (:string key :string marker :any value) :returns :object
+  :body
+  (bind parent (obj))
+  (Object:define-property parent key
+    (obj :get (fn ()
+      (_trace:push marker)
+      value)))
+  parent)
+
+(func entries :args (:any first :any second) :returns :object
+  :body
+  (bind source (obj))
+  (Object:define-property source Symbol:iterator
+    (obj :value (fn ()
+      (_trace:push "iterator")
+      (bind count (cell 0))
+      (obj
+        :next (fn ()
+          (swap! count (fn (:number n) (+ n 1)))
+          (bind step count:value)
+          (_trace:push (template "next-" step))
+          (obj :done false :value (? (= step 1) first second)))
+        :return (fn ()
+          (_trace:push "close")
+          (obj :done true))))))
+  source)
+
+(genfunc read-two
+  :args ((array
+    (object (alias :object left-parent (object :any left)))
+    (object (alias :object right-parent (object :any right)))))
+  :body
+  (_trace:push "body")
+  (yield left)
+  (yield right))
+
+(bind _valid
+  (read-two
+    (entries
+      (selected "leftParent" "select-left" (obj :left "alpha"))
+      (selected "rightParent" "select-right" (obj :right "beta")))))
+(console:log "setup" (JSON:stringify (_trace:slice)))
+(console:log "first" (JSON:stringify (_valid:next)))
+(console:log "after first" (JSON:stringify (_trace:slice)))
+
+(_trace:splice 0)
+(bind _invalid
+  (read-two
+    (entries
+      (selected "leftParent" "select-left" (obj :left "alpha"))
+      (selected "rightParent" "select-right" "not an object"))))
+(console:log "invalid setup" (JSON:stringify (_trace:slice)))
+(try
+  (console:log "invalid first" (JSON:stringify (_invalid:next)))
+  (catch error
+    (console:log "rejected" error:name (JSON:stringify (_trace:slice)))))
+```
+
+The first `setup` trace lists `iterator`, `next-1`, `select-left`, `next-2`,
+`select-right`, and `close`. Those events all occur during the call. The
+successful first `next()` adds `body` and yields `alpha`. In the
+invalid case, the string reaches the second `:object` parent check. That error
+occurs on the first `next()`, after the same setup trace and before `body` is
+added. The leaf bindings are `:any`, so it is the selected parent that rejects
+the string.
+This example shows two flat typed object selections in one array formal of a
+named synchronous `genfunc`.
+
 ### `yield*` — Delegation
 
 `yield*` delegates to another iterable, yielding each of its values:
