@@ -50,9 +50,10 @@ response.data.users.length;
 
 Each colon becomes a dot. The compiler splits the atom on `:` and generates a chain of `MemberExpression` nodes.
 
-The first name is the receiver. The remaining names are properties of that
-receiver. In this complete example, `person` is used and the separate binding
-`name` is unused. The property `name` does not refer to that binding.
+The first name identifies the receiver binding. Each later name selects a
+property of the preceding value. In this complete example, `person` is used
+and the separate binding `name` is unused. The property `name` does not refer
+to that binding.
 
 ```lisp
 (bind person (obj :profile (obj :name "Ada")))
