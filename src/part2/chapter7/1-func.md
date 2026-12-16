@@ -46,6 +46,18 @@ Every `func` has a name, followed by keyword-labeled clauses:
 
 **`:returns`** declares the return type. For an ordinary typed result, the compiler emits a `return` statement on the last body expression and checks that value. `:returns :void` suppresses the implicit last-expression return and its return-type check. An explicit `(return value)` remains as written. Without `:returns`, a single-clause `func` returns its last body expression.
 
+A function can also finish by throwing. The return type describes values
+returned normally. Here the caller receives the same error object.
+
+```lisp
+(func rethrow :args (:any error) :returns :object :body (throw error))
+(bind original (new Error "stop"))
+(try
+  (rethrow original)
+  (catch caught
+    (if (not (= caught original)) (throw (new Error "unexpected error")) undefined)))
+```
+
 **`:body`** contains all remaining expressions. Everything after `:body` is the function body. Earlier expressions run as statements:
 
 ```lisp

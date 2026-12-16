@@ -1,6 +1,9 @@
 ## Exception Handling
 
-JavaScript reports errors through exceptions. Lykn inherits the mechanism directly — `throw`, `try`, `catch`, `finally` are kernel forms with no surface transformation.
+JavaScript reports errors through exceptions. Lykn supports `throw`, `try`,
+`catch` and `finally`. In a function result position, a throw remains a
+statement and unwinds to the caller. A matching value arm can still return
+normally when another arm throws.
 
 ### `throw`
 
@@ -15,6 +18,18 @@ throw new TypeError("expected a number");
 ```
 
 Always throw `Error` instances — not strings, not numbers, not objects. `Error` provides a stack trace; a thrown string does not.
+
+```lisp
+(func inspect :args (:any value) :returns :number
+  :body (match value
+    ((obj :code code) code)
+    (_ (throw (new Error "inspect: unexpected value")))))
+(bind code (inspect (obj :code 7)))
+(try
+  (inspect null)
+  (catch caught
+    (if (not (= caught:message "inspect: unexpected value")) (throw caught) undefined)))
+```
 
 ### `try` / `catch` / `finally`
 

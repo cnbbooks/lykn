@@ -2,6 +2,19 @@
 
 A contract is a promise. `:pre` is what the caller promises: "I will give you valid inputs." `:post` is what the function promises: "I will give you a valid output." When a promise is broken, the error says whose fault it is.
 
+Return-type checks and postconditions apply to normal returns. A throw
+preserves the error and bypasses both checks. If a `finally` clause changes
+the completion, checks observe the return that survives cleanup.
+
+```lisp
+(bind checks #a())
+(func positive :args (:number n) :returns :number
+  :post (do (checks:push ~) (> ~ 0))
+  :body (if (> n 0) n (throw (new Error "expected positive"))))
+(bind result (positive 7))
+(try (positive 0) (catch caught (checks:push caught:message)))
+```
+
 ### A Complete Example
 
 ```lisp

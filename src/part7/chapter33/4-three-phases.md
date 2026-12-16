@@ -50,6 +50,19 @@ Transform the analyzed surface AST into kernel forms.
 - `--strip-assertions` removes runtime type checks and contracts; it does not
   skip static analysis.
 
+For a function result that can throw, emission preserves the abrupt
+statement and emits checks on surviving normal returns. A match may
+therefore return a value from one arm and throw from another. Cleanup in
+`finally` settles before return checks run.
+
+```lisp
+(func checked :args (:any error) :returns :object
+  :body (throw error))
+(bind original (new Error "stop"))
+(try (checked original)
+  (catch caught (if (not (= caught original)) (throw caught) undefined)))
+```
+
 The emitted kernel forms feed the JavaScript compiler or Rust code generator.
 They are implementation stages in the compiler, not separate workflows for
 ordinary Lykn users.
