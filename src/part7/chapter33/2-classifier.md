@@ -17,3 +17,23 @@ If the head symbol isn't a known surface form, the classifier checks if it's a k
 The reader's output is untyped — `bind`, `func`, `if`, and `console:log` are all atoms. The classifier adds structure. It knows that `func` has `:args`, `:returns`, `:pre`, `:post`, `:body` keywords. It parses typed parameter lists (including destructuring patterns from DD-25). It detects single-clause vs multi-clause dispatch.
 
 Without classification, the emitter would have to re-parse every form from raw s-expressions. The classifier does it once, producing a strongly-typed Rust enum that the analysis and emission phases consume.
+
+The native no-else validation follows the use of each expression. In a
+function-tail try, protected and catch sequences can each supply a final
+value. Their earlier forms, and all finally forms, are statements. A
+conditional used as a binding initializer still needs an else branch.
+
+```lisp
+(func checked :args (:boolean ok) :returns :number :body
+  (try
+    (if (not ok) (throw (new Error "Rejected")))
+    7
+    (catch error 0)
+    (finally (if true 99))))
+(bind result (checked true))
+```
+
+```lisp,compile-fail
+(func invalid :body
+  (try (bind value (if true 7)) value (catch error 0)))
+```

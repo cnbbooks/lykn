@@ -28,7 +28,7 @@ Always throw `Error` instances — not strings, not numbers, not objects. `Error
 (try
   (inspect null)
   (catch caught
-    (if (not (= caught:message "inspect: unexpected value")) (throw caught) undefined)))
+    (if (not (= caught:message "inspect: unexpected value")) (throw caught))))
 ```
 
 ### `try` / `catch` / `finally`
@@ -59,6 +59,35 @@ try {
 ```
 
 `catch` binds the error to a name (`e`). `finally` runs regardless of whether an error occurred. Both are optional, but you need at least one.
+
+In a function's result tail, the last protected or catch expression supplies
+the result. Earlier guards are statements and may omit the else branch.
+Cleanup expressions in `finally` are statements too. The guard below throws
+on the rejected path, and the catch supplies `false`.
+
+```lisp
+(func guard-in-try
+  :args (:boolean ok)
+  :returns :boolean
+  :body
+  (try
+    (if (not ok) (throw (new Error "Rejected")))
+    true
+    (catch error false)))
+(bind accepted (guard-in-try true))
+(bind rejected (guard-in-try false))
+```
+
+A guard inside a binding initializer still supplies a value and needs both
+branches, even when the binding occurs inside a try.
+
+```lisp,compile-fail
+(func invalid :body
+  (try
+    (bind value (if true 7))
+    value
+    (catch error 0)))
+```
 
 ### Error Chaining
 

@@ -55,7 +55,7 @@ returned normally. Here the caller receives the same error object.
 (try
   (rethrow original)
   (catch caught
-    (if (not (= caught original)) (throw (new Error "unexpected error")) undefined)))
+    (if (not (= caught original)) (throw (new Error "unexpected error")))))
 ```
 
 **`:body`** contains all remaining expressions. Everything after `:body` is the function body. Earlier expressions run as statements:

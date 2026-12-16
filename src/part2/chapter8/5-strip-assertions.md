@@ -35,7 +35,7 @@ the checked build.
   :body (if (> n 0) n (throw (new Error "expected positive"))))
 (bind result (require-positive 7))
 (try (require-positive 0) (catch caught
-  (if (not (= caught:message "expected positive")) (throw caught) undefined)))
+  (if (not (= caught:message "expected positive")) (throw caught))))
 ```
 
 Save the example as `positive.lykn` and compare

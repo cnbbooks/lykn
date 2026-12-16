@@ -60,7 +60,7 @@ therefore return a value from one arm and throw from another. Cleanup in
   :body (throw error))
 (bind original (new Error "stop"))
 (try (checked original)
-  (catch caught (if (not (= caught original)) (throw caught) undefined)))
+  (catch caught (if (not (= caught original)) (throw caught))))
 ```
 
 The emitted kernel forms feed the JavaScript compiler or Rust code generator.
