@@ -1,108 +1,98 @@
 ## `type`: Defining Algebraic Data Types
 
-The `type` form defines a new data type with one or more variants, each with its own named fields.
+A type names a family of cases. Each case can carry its own fields. The
+family name also gives you a namespace for constructing its values.
 
-### Basic Types
-
-```lisp
-(type Option
-  (Some :any value)
-  None)
-
-(type Result
-  (Ok :any value)
-  (Err :any error))
-```
-
-These compile to constructor functions and constant objects:
-
-```javascript
-{
-  function Some(value) {
-    return {tag: "Some", value: value};
-  }
-  const None = {tag: "None"};
-}
-```
-
-```javascript
-{
-  function Ok(value) {
-    return {tag: "Ok", value: value};
-  }
-  function Err(error) {
-    return {tag: "Err", error: error};
-  }
-}
-```
-
-### Multi-Field Constructors
+### Constructing a value
 
 ```lisp
-(type Shape
-  (Circle :number radius)
-  (Rect :number width :number height)
-  (Point))
-```
-
-```javascript
-{
-  function Circle(radius) {
-    if (typeof radius !== "number" || Number.isNaN(radius))
-      throw new TypeError(
-        "Circle: field 'radius' expected number, got " + typeof radius);
-
-    return {tag: "Circle", radius: radius};
-  }
-  function Rect(width, height) {
-    if (typeof width !== "number" || Number.isNaN(width))
-      throw new TypeError(
-        "Rect: field 'width' expected number, got " + typeof width);
-
-    if (typeof height !== "number" || Number.isNaN(height))
-      throw new TypeError(
-        "Rect: field 'height' expected number, got " + typeof height);
-
-    return {tag: "Rect", width: width, height: height};
-  }
-  const Point = {tag: "Point"};
-}
-```
-
-### What You're Looking At
-
-Several things are worth noticing in that output:
-
-**Named fields.** `{ tag: "Circle", radius: 5 }` is debuggable — `console.log` shows the field names. Not `{ tag: "Circle", _0: 5 }`.
-
-**Zero-field constructors are constant objects.** `Point` is `{ tag: "Point" }`, not a function. The tag is always present — `match` always checks `.tag`, regardless of how many fields the variant has.
-
-**All fields require type annotations.** `:any` is the explicit opt-out. Same convention as `func` parameters and `fn` params — if you declare a type, it's enforced.
-
-**Construction-time validation.** Checked native compilation makes `Circle("not a number")` throw `TypeError` when the constructor runs. The explicit `lykn compile --strip-assertions` option removes this runtime field check.
-
-**Constructors are values.** `Some` is a regular function. You can pass it to `map`: `(items:map Some)` wraps every element in `Some`. Constructors compose like any other function.
-
-### A complete field check
-
-This module imports `@lykn/consl`; use the local-package setup in Chapter 1, *Installing Lykn*, and the [`@lykn/consl` README's local-package instructions](https://github.com/lykn-lang/lykn/blob/425d4c2df79e53575da2cf8b1f9bf7b359b9fb95/lib/consl/README.md#local-package-resolution).
-
-`Count` is a fielded constructor function: its `value` field is checked when the constructor runs in checked output. `Unspecified` has no fields, so it is a singleton value rather than a function call. This complete module catches the field error:
-
-```lisp
-(import "@lykn/consl" consl)
-
-(type Measurement
+(type Reading
+  Missing
   (Count :number value)
-  Unspecified)
+  (Amount :number value :string unit))
 
-(consl:log "valid" (Count 12))
-(consl:log "zero-field value" Unspecified)
+(bind result (Reading:Count 12))
+(bind amount (Reading:Amount 2 "cm"))
+(console:log result:tag result:value)
+(console:log amount:tag amount:value amount:unit)
+(console:log Reading:Missing:tag)
+(console:log (=== Reading:Missing Reading:Missing))
+```
+```text
+Count 12
+Amount 2 cm
+Missing
+true
+```
+
+`Reading:Count` is a function that returns a fresh value with a named
+`value` field. `Reading:Amount` takes its two fields in the order declared.
+`Reading:Missing` has no fields. Read it directly, without
+an extra pair of parentheses. Every read of that case from the same
+namespace yields the same frozen value. Calling it as
+`(Reading:Missing)` is a compile error.
+
+When moving this example from the old flat spelling, change `(Count 12)`
+to `(Reading:Count 12)` and `Missing` to `Reading:Missing`. A constructor
+can also leave its namespace as an ordinary function value.
+
+```lisp
+(type Reading (Count :number value))
+
+(bind make-count Reading:Count)
+(bind reading (make-count 12))
+(console:log reading:value)
+```
+```text
+12
+```
+
+Fields need type annotations. Use `:any` when a field can carry any value.
+Checked builds verify annotated payloads when a fielded constructor runs.
+Lykn checks the argument
+count of a direct qualified call during compilation, including when you
+request a stripped build. A detached constructor follows ordinary function
+call rules.
+
+### Same case name, different owner
+
+```lisp
+(type Reading (Count :number value))
+(type Inventory (Count :number value))
+
+(bind reading (Reading:Count 12))
+(bind inventory (Inventory:Count 12))
+(set! inventory:value 13)
+(console:log reading:tag reading:value)
+(console:log inventory:tag inventory:value)
+```
+```text
+Count 12
+Count 13
+```
+
+The two values have the same visible tag, `Count`, and each carries its
+family's identity. A namespace is shallow-frozen and a value's tag stays
+fixed. Fields on a value with a payload remain writable. An ordinary object
+with a matching tag and fields has only that visible data.
+
+### A field check at construction
+
+```lisp
+(type Reading (Count :number value))
 
 (try
-  (consl:log "invalid" (Count "twelve"))
+  (bind result (Reading:Count "twelve"))
+  (console:log result:value)
   (catch error
-    (consl:log "caught" error:name error:message)))
+    (console:log error:name)))
+```
+```text
+TypeError
 ```
 
-The checked output logs `valid { tag: "Count", value: 12 }`, the `Unspecified` object, and `caught TypeError Count: field 'value' expected number, got string`. Compile the same source with `lykn compile --strip-assertions` and the last call instead logs a `Count` object whose `value` is the string `"twelve"`; the runtime field check has been removed.
+The call has the right number of arguments. Its field fails the runtime type
+check in a checked build. If you save this as `reading.lykn` and compile it
+with `lykn compile --strip-assertions reading.lykn -o reading.js`, then run
+`lykn run reading.js`. The example prints `twelve`. Stripping removes the
+runtime check and leaves the constructor's data representation in place.
