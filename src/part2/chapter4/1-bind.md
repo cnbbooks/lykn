@@ -21,25 +21,54 @@ const scores = [98, 87, 92, 100];
 
 `bind` compiles to `const`. The binding is immutable — once `name` is `"Duncan"`, it stays `"Duncan"`. If you later write `(bind name "Someone Else")` in the same scope, the compiler will object, and it will be right to do so.
 
-### Choosing `bind` or `let`
+### Three Ways to Choose a Binding Scope
 
-Use `bind` when the name belongs to the surrounding scope. Use `let` when related intermediate values belong only to one calculation. Its binding list is sequential: each initializer can use the outer scope and earlier local names, and the body can use all of them. The final body form supplies the result.
+<a id="choosing-bind-or-let"></a>
+
+Choose by asking where each name needs to live. These three versions calculate the same invoice total, `44`:
+
+#### One value in the surrounding scope
+
+Use a single `bind` when one name is needed by later forms. The calculation can stay in its initializer:
+
+```lisp
+(import "@lykn/consl" consl)
+(bind invoice-total (+ 40 (* 40 0.1)))
+(consl:log invoice-total)  ;; → 44
+```
+
+#### Related values in the surrounding scope
+
+Use grouped `bind` when several related names should be available to subsequent sibling forms. Its binding list is flat and sequential: each name is followed by its initializer, and later initializers can use earlier names.
+
+```lisp
+(import "@lykn/consl" consl)
+(bind subtotal 40
+      tax-rate 0.1
+      tax (* subtotal tax-rate)
+      invoice-total (+ subtotal tax))
+(consl:log subtotal tax invoice-total)  ;; → 40 4 44
+```
+
+The flat pairs appear in source order: `subtotal`, `tax-rate`, `tax`, then `invoice-total`. The `tax` initializer can use the earlier `subtotal` and `tax-rate`; the later log uses `subtotal`, `tax`, and `invoice-total`. Those three are needed by the following sibling form, so they belong in the surrounding scope. Grouping keeps their related declarations together.
+
+#### Related values in one computation
+
+Use surface `let` when the related names are only ingredients for one result. Its sequential bindings are private to the body, and the final body form supplies the result. An outer `bind` can give that result the name later forms need:
 
 ```lisp
 (import "@lykn/consl" consl)
 (bind invoice-total
   (let (subtotal 40
         tax-rate 0.1
-        tax (* subtotal tax-rate)
-        total (+ subtotal tax))
-    total))
-
+        tax (* subtotal tax-rate))
+    (+ subtotal tax)))
 (consl:log invoice-total)  ;; → 44
 ```
 
-The local names `subtotal`, `tax-rate`, `tax`, and `total` do not become names in the surrounding scope. The outer `bind` keeps the result that other forms need.
+Only `invoice-total` is introduced in the surrounding scope; `subtotal`, `tax-rate`, and `tax` live inside the `let` body. Grouped `bind` and `let` both initialize left to right, but their names have different lifetimes.
 
-The binding list also accepts the destructuring patterns and type annotations used by declarations. Here an array pattern introduces two local names, and a typed local names the final calculation. The last body form supplies the result:
+Single and grouped `bind` declarations, as well as `let`, accept the existing destructuring patterns and type annotations. Here an array pattern introduces two local names, and a typed local names the final calculation. The last body form supplies the result:
 
 ```lisp
 (import "@lykn/consl" consl)

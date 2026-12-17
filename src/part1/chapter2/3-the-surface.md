@@ -4,7 +4,7 @@ The surface is the Department of Functional Safety. Its job is to make it diffic
 
 ### The Functional Commitment
 
-Surface bindings are immutable. `bind` names a value in the surrounding scope; surface `let` groups related local bindings around a body. Neither form allows reassignment. Use a `cell` when a value must change over time.
+Surface bindings are immutable. A single `bind` names one value in the surrounding scope; grouped `bind` introduces related names there in sequence. Surface `let` groups related local bindings around a body and returns its final form. Use `bind` when later sibling forms need the name, `let` when the names only support one computation, and a `cell` when a referenced value must change over time.
 
 ### Sidebar: A local computation and a JavaScript variable
 
