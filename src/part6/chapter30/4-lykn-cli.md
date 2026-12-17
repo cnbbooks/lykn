@@ -820,3 +820,74 @@ the library performs that I/O. The verifier explicitly uses the library's
 files, with the database while inspecting it. This example establishes the
 measured local setup, with a warm cache, and makes no portability or production
 backup guarantee.
+
+### Inspecting npm dependency metadata
+
+A member can use any source alias for a registry package. Its own
+`deno.json` imports supply the npm dependencies in the staged
+`package.json`. An exact alias and a slash alias for the same package
+and version produce one dependency. A subpath stays out of the package
+name and version. Different literal versions for the same package fail
+staging. Version text is preserved, including spaces inside a range.
+Lykn does not resolve the range or check the package's exports here.
+
+Try a small producer and a separate consumer. Create sibling directories
+`producer` and `consumer`. In `producer/project.json` put
+
+```json
+{"workspace":["./packages/npm-check"],"imports":{}}
+```
+
+In `producer/packages/npm-check/deno.json` put
+
+```json
+{
+  "name": "@example/npm-check",
+  "version": "0.0.0",
+  "exports": "./mod.js",
+  "lykn": {"kind": "runtime"},
+  "imports": {
+    "astring": "npm:astring@1.9.0",
+    "astring/": "npm:astring@1.9.0/"
+  }
+}
+```
+
+Save this as `producer/packages/npm-check/mod.lykn`. It checks the
+generated code, so a missing or incorrect dependency fails the run.
+
+```lisp
+(import "astring" (generate))
+(bind result (generate (obj :type "Literal" :value 42)))
+(if (!= result "42") (throw (new Error "Expected astring to generate 42")))
+```
+
+In `consumer/project.json` put the following. The consumer has no
+import-map entry for astring. Its workspace contains the complete staged
+package, including its generated metadata.
+
+```json
+{"workspace":["./payload/npm-check"],"imports":{},"nodeModulesDir":"auto"}
+```
+
+From the producer directory run
+
+```sh
+lykn dist
+mkdir -p ../consumer/payload
+cp -R target/lykn/dist/npm-check ../consumer/payload/npm-check
+cd ../consumer
+lykn run --no-prompt --cached-only payload/npm-check/mod.js
+```
+
+Use a fresh destination for the copy. Inspect
+`payload/npm-check/package.json` for the single `astring` dependency at
+`1.9.0`. The run uses the consumer's configuration and needs a warm Deno
+cache containing that version. A missing cached dependency fails with
+`--cached-only`. This example exercises the root export of astring on the
+local Deno setup. Other subpaths require actual package exports. No registry
+publication or npm package installation is part of the example.
+
+Root development imports remain in `project.json`; they are not
+automatically copied to a member's npm metadata. A failed `lykn dist`
+can leave partial output because it stages packages sequentially.

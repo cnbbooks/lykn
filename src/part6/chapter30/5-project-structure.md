@@ -66,3 +66,25 @@ This workflow uses one root workspace config and package-local metadata.
 Registry preparation can create `node_modules` when the configuration calls for
 it. Write `.lykn`, run with `lykn run`, test with `lykn test`, build with
 `lykn build`, and stage with `lykn dist`.
+
+### Member imports and staged npm metadata
+
+The alias used in source can differ from the registry name. For example,
+a member's `deno.json` can map `generator` to `npm:astring@1.9.0` and
+`generator/` to `npm:astring@1.9.0/`. Staging emits one
+`astring` dependency at `1.9.0`. Subpaths do not change that identity.
+Different literal versions for the same package fail staging. Root
+development imports stay in `project.json`; declare a dependency in the
+member when its generated npm metadata needs it.
+
+The [CLI lesson](4-lykn-cli.html) shows the complete producer and relocated
+consumer example under Inspecting npm dependency metadata.
+
+With the `generator` alias in the member's imports, source uses that
+alias. The CLI lesson shows how to stage and run the complete example.
+
+```lisp
+(import "generator" (generate))
+(bind result (generate (obj :type "Literal" :value 42)))
+(if (!= result "42") (throw (new Error "Expected generator to produce 42")))
+```
