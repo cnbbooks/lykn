@@ -1,8 +1,13 @@
 ## Wiring It Up
 
 The entry point ties form submission, state, rendering, and the API together.
+This code belongs to `app.lykn` and imports the request wrapper from the
+compiled `api.js`. Its object patterns use the same response fields as §3.
+The fallback handles an unrecognized reply shape.
 
 ```lisp
+(import "./api.js" (shorten-url))
+
 (bind form (document:get-element-by-id "shorten-form"))
 (bind input (document:get-element-by-id "url-input"))
 
@@ -11,11 +16,12 @@ The entry point ties form submission, state, rendering, and the API together.
   (bind url input:value)
   (set-error null)
   (match (await (shorten-url url))
-    ((Ok data)
+    ((obj :ok true :value _)
      (set! input:value "")
      (await (refresh-entries)))
-    ((Err message)
-     (set-error message))))))
+    ((obj :ok false :error message)
+     (set-error message))
+    (_ (set-error "unexpected response"))))))
 
 ;; Initial load
 (await (refresh-entries))
@@ -31,3 +37,7 @@ The flow:
 6. On error: update state with error message, re-render
 
 Every state change goes through `update-state`, which calls `render`.
+The handler depends on the browser DOM, the state/render functions from the
+other app sections, the compiled API module, and a running Chapter 37 server.
+This Book excerpt is compile-checked; the pure response-shape exercise in §3
+is executable without those integrations.
