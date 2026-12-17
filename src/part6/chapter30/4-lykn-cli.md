@@ -116,6 +116,20 @@ lykn publish --jsr
 
 `lykn dist` stages publishable packages under `target/lykn/dist/<pkg>/` with generated metadata. `lykn publish` runs the staging step first unless `--no-build` is passed, and it refuses dirty working trees unless `--allow-dirty` is explicit.
 
+For an ordinary whole workspace, the generated root `project.json` carries
+runtime defaults from the raw root config. External npm, JSR and HTTP(S)
+targets retain their spelling. Registered local targets are mapped to their
+owned staged outputs, and legacy rewritten prefix imports receive matching
+root aliases. Development overlays, tasks and permissions stay outside this
+contract. See [Portable workspace staging](../chapter31/5-deployment.html)
+for the relocation exercise.
+
+The root's explicit `nodeModulesDir` policy travels with the ordinary
+workspace. Set it deliberately when a native dependency needs a local layout.
+An absent or null policy leaves Deno's default in effect. Deno also accepts
+the legacy boolean forms with a deprecation warning. Native library loading
+still requires the scoped permissions described in the native addon recipe.
+
 ### `lykn add` — Add a library
 
 An ordinary add records a registry library in the nearest owning `project.json`.
@@ -897,6 +911,10 @@ the generated package dependency supplies the runtime name. A custom alias
 can produce correct npm metadata while failing to resolve in the staged
 program. The generated dependency alone does not establish that mapping.
 
-Root development imports remain in `project.json`; they are not
-automatically copied to a member's npm metadata. A failed `lykn dist`
-can leave partial output because it stages packages sequentially.
+For ordinary runtime and tooling packages, root external npm defaults also
+contribute to generated npm metadata. An exact member alias key takes
+precedence, including when the member maps it to a non-npm target. Surviving
+aliases for the same package must agree on the literal version. Local root
+edges do not create registry dependencies. Macro and plugin staging retain
+their separate policies. A failed `lykn dist` can leave partial output because
+it stages packages sequentially.

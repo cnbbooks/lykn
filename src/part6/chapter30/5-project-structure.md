@@ -73,9 +73,10 @@ The alias used in source can differ from the registry name. For example,
 a member's `deno.json` can map `generator` to `npm:astring@1.9.0` and
 `generator/` to `npm:astring@1.9.0/`. Staging emits one
 `astring` dependency at `1.9.0`. Subpaths do not change that identity.
-Different literal versions for the same package fail staging. Root
-development imports stay in `project.json`; declare a dependency in the
-member when its generated npm metadata needs it.
+Different literal versions for the same package fail staging. Ordinary
+runtime and tooling packages also include root external npm defaults in
+their generated metadata. A member's exact alias key wins before dependency
+identities are normalized. Root local mappings do not create npm dependencies.
 
 The [CLI lesson](4-lykn-cli.html) shows a complete producer and relocated
 consumer using the registry name as its source alias under Inspecting npm
@@ -86,6 +87,14 @@ compilation. Ordinary staging does not carry that alias into the generated
 `deno.json`, so the relocated program cannot resolve it from npm dependency
 metadata alone. Use the canonical `astring` import in the CLI lesson for
 the runnable staged example.
+
+For a whole ordinary workspace, raw root runtime imports are written to the
+generated root config, with local targets mapped to their owning staged
+outputs. Explicit `nodeModulesDir` policy travels with that config. The
+development overlay and unrelated root settings do not travel. Keep the
+entire staged workspace together when running the
+[Portable workspace staging](../chapter31/5-deployment.html) example.
+Member-local aliases still have the limitation described above.
 
 ```lisp
 (import "generator" (generate))
