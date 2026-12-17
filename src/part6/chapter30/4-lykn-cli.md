@@ -130,6 +130,8 @@ Package exports govern public imports independently of that list. Inspect
 both fields when checking a local payload. See [Local package payloads](../chapter31/5-deployment.html)
 for a dependency-free consumer exercise. This local check does not establish
 registry publication or npm packing behavior.
+Each `files` entry must be a clean UTF-8 relative path. Paths containing
+`* ? [ ] { } !` are rejected.
 
 For an ordinary whole workspace, the generated root `project.json` carries
 runtime defaults from the raw root config. External npm, JSR and HTTP(S)
