@@ -115,6 +115,9 @@ Expect `PASS portable workspace 42`. The staged root maps `answer` to
 app directory. Copying one package alone would lose these root mappings.
 Member-local aliases have a separate staging limitation described in
 [Member imports and staged npm metadata](../chapter30/5-project-structure.html).
+An exact shared external alias can override the root in its member.
+Other overlapping root and member aliases fail staging, including
+unresolved prefix overlaps. Mapped build paths must be free of symlinks.
 For native addons, follow the [native addon recipe](../chapter30/4-lykn-cli.html)
 for the selected platform library and scoped permissions. Deno may prepare
 cached dependencies in `node_modules` when the policy requires it.

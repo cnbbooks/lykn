@@ -96,6 +96,12 @@ entire staged workspace together when running the
 [Portable workspace staging](../chapter31/5-deployment.html) example.
 Member-local aliases still have the limitation described above.
 
+An exact shared external alias can override the root target in the
+member's generated `deno.json`. Both targets must be npm, JSR or HTTP(S)
+targets. Other overlapping root and member keys, including prefix
+overlaps, fail before staging with the owning config paths and targets.
+Member-only aliases still do not travel into the generated config.
+
 ```lisp
 (import "generator" (generate))
 (bind result (generate (obj :type "Literal" :value 42)))

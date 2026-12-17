@@ -130,6 +130,13 @@ An absent or null policy leaves Deno's default in effect. Deno also accepts
 the legacy boolean forms with a deprecation warning. Native library loading
 still requires the scoped permissions described in the native addon recipe.
 
+An exact shared external alias can be overridden in a member's generated
+config when both targets are npm, JSR or HTTP(S). Other overlapping root
+and member aliases fail staging before output is cleared, including
+unresolved prefix overlaps. Existing mapped build paths and their
+ancestors must be free of symlinks. Member-only runtime aliases retain
+the limitation described under Inspecting npm dependency metadata.
+
 ### `lykn add` — Add a library
 
 An ordinary add records a registry library in the nearest owning `project.json`.
