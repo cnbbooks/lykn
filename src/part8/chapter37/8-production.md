@@ -9,10 +9,10 @@
 Native npm addons need separate deployment assessment. Check the target
 platform's selected binary, its layout and permissions, and the application's
 database storage and backup requirements. Deno's read/write scopes do not
-sandbox native system calls after a library is trusted. The
-[local Turso example](../../part6/chapter30/4-lykn-cli.md#native-npm-addons-with-lykn-add)
-shows scoped loading and a read-only verifier. It does not establish serverless
-or compiled-binary portability.
+sandbox native system calls after a library is trusted. Chapter 30's
+[CLI lesson](../../part6/chapter30/4-lykn-cli.html), in “Native npm addons with
+lykn add”, shows scoped loading and a read-only verifier. It does not establish
+serverless or compiled-binary portability.
 
 ### What's Missing
 

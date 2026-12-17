@@ -10,7 +10,7 @@ The Lykn toolchain uses Deno for execution. The reasons align with Lykn's own de
 
 **Built-in tools** — test runner, formatter, linter, task runner, and permission model. Lykn wraps the project workflow; Deno supplies the runtime machinery underneath.
 
-**Node.js compatibility** — Deno supports `node:` APIs and `npm:` packages. Use `lykn add` to pin a dependency in the owning project. Some native addons need a local `node_modules` layout and permission for the selected binary. The [native example](../chapter30/4-lykn-cli.md#native-npm-addons-with-lykn-add) shows the setup and its trust boundary.
+**Node.js compatibility** — Deno supports `node:` APIs and `npm:` packages. Use `lykn add` to pin a dependency in the owning project. Some native addons need a local `node_modules` layout and permission for the selected binary. Chapter 30's [CLI lesson](../chapter30/4-lykn-cli.html), in “Native npm addons with lykn add”, shows the setup and its trust boundary.
 
 **Standard library** — `jsr:@std/*` provides vetted, maintained utilities: HTTP servers, path manipulation, assertions, encoding.
 
