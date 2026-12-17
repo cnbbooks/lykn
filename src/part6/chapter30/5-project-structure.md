@@ -23,7 +23,32 @@ my-app/
 
 ### Workspaces
 
-Lykn projects use workspaces by default — each package lives under `packages/`. This scales from a single module to a multi-package monorepo without restructuring.
+Lykn projects use workspaces by default — each package lives under `packages/`. This scales from a single module to a multi-package monorepo without restructuring. The root `project.json` holds runtime imports and settings. Each member's `deno.json` describes its package identity and exports.
+
+### Adding a library from a member
+
+In the `add-example` project from the CLI lesson in this chapter, run the
+following from the project root. The nested directory belongs to the same
+workspace.
+
+```sh
+cd packages/add-example/nested
+lykn add npm:astring@1.9.0
+cd ../../..
+lykn run --no-prompt main.lykn
+```
+
+The program prints `42`. Inspect `project.json` to see the exact `astring` and
+`astring/` imports. The member metadata stays in its own `deno.json`. A nested
+independent project with its own `project.json` would own its own add instead.
+Ordinary add uses the committed owner config for preparation, leaving
+`project.local.json` alone. Deno may update the configured lock and create
+`node_modules` according to the owner's settings. A custom relative lock path
+is resolved by Deno from that config, and locking can be disabled.
+
+If preparation fails after the import pair is written, inspect the diagnostic
+and retry after correcting the cause. Remove both aliases if abandoning the
+dependency. A failed latest-version lookup happens before the import update.
 
 ### The Workflow
 
@@ -37,4 +62,7 @@ lykn dist                          # stage target/lykn/dist/<pkg>/
 lykn publish --jsr --dry-run       # verify the package before shipping
 ```
 
-Six commands, one root workspace config, package-local metadata, zero `node_modules`. The developer who has been reading since Chapter 1 now has everything: a language, a compiler, a project scaffold, generated outputs under `target/lykn/`, and a deployment path. Write `.lykn`, run with `lykn run`, test with `lykn test`, build with `lykn build`, stage with `lykn dist`.
+This workflow uses one root workspace config and package-local metadata.
+Registry preparation can create `node_modules` when the configuration calls for
+it. Write `.lykn`, run with `lykn run`, test with `lykn test`, build with
+`lykn build`, and stage with `lykn dist`.
