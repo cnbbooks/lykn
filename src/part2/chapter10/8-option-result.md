@@ -50,7 +50,7 @@ non-exhaustive match: missing 'None'
 This was checked with native `lykn check`. Public JavaScript and browser
 compilation do not promise the same closed-family diagnostic; the native
 analysis route and its scope are described in
-[Chapter 33 §§4,6](../../part7/chapter33/4-three-phases.md).
+Chapter 33 §§4,6.
 
 ### `Result` Replaces Try/Catch for Expected Failures
 
@@ -103,7 +103,7 @@ special prelude diagnostic or ambient owner for the names `Option` and
 
 The exact diagnostic depends on the subject and compiler route. For example,
 the native missing-case report for the fresh `Option:Some` subject in this
-chapter names the missing `None` case; [Section 10.7](7-exhaustiveness.md)
+chapter names the missing `None` case; Section 10.7
 shows the bounded coverage rule and an open-input fallback.
 
 For quick `Option`/`Result` unwrapping without a full `match`, see `if-let` and `when-let` in Chapter 13.

@@ -136,4 +136,4 @@ rebuilt hello
 
 The first match is deliberately structural. Matching the same plain object
 with `Label:Text` falls through; the validated constructor call restores local
-membership. The complete nested JSON boundary is in [Chapter 14 §3](../../part3/chapter14/3-library-patterns.md).
+membership. The complete nested JSON boundary is in Chapter 14 §3.

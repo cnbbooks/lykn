@@ -161,6 +161,6 @@ qualified constructors in this source unit; another module cannot infer that
 owner from the case names. A later match can prove coverage when its subject
 provides the native analyzer's local-family evidence. Exceptions unwind the
 stack; `Result` values flow through normal returns. The complete matching
-lesson is in [Chapter 10](../chapter10/8-option-result.md).
+lesson is in Chapter 10.
 
 The guidance: exceptions for bugs (things that shouldn't happen), `Result` for expected failures (things that might happen). This is a Rust pattern that Lykn adopts — not the only way, but the Lykn way.

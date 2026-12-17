@@ -125,7 +125,7 @@ fielded `Shape:Circle` and `Shape:Rect`, plus the zero-field value
 `Shape:Point`. Case names do not create flat bindings. Write a fielded pattern
 with its owner, and write the zero-field case as a value. The visible `tag`
 field describes the case; equal tag text by itself does not establish `Shape`
-ownership. The source-level contract is in [Chapter 10](../../part2/chapter10/1-why-adts.md).
+ownership. The source-level contract is in Chapter 10.
 
 Here `shape` is an explicit `:any` input, so callers can pass values outside
 `Shape`. The unguarded fallback makes that policy part of the source. For a

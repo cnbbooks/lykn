@@ -47,5 +47,5 @@ The compiler wraps `some->` in an IIFE with sequential bindings. After each step
 The two mechanisms serve different data: `some->` handles JavaScript
 `null`/`undefined`, while a qualified case pattern handles values from the
 explicitly declared local `Option` family. `Option:Some` is not supplied by an
-automatic prelude. See [Chapter 10 §10.8](../../part2/chapter10/8-option-result.md) for
+automatic prelude. See Chapter 10 §10.8 for
 the matching family conventions.

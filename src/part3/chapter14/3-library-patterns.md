@@ -151,7 +151,7 @@ The enumerable copy and JSON round-trip retain visible fields but lose private
 owner identity. Validation rejects the wrong payload type and rebuilds only
 accepted data. The `tag` fields help validate the external format, but matching
 them alone never creates nominal identity. The constructor calls do. For the
-shorter structural contrast, see [Chapter 10 §10.5](../../part2/chapter10/5-structural.md); for the local value contract, see [§10.2](../../part2/chapter10/2-type.md).
+shorter structural contrast, see Chapter 10 §10.5; for the local value contract, see Chapter 10 §10.2.
 
 ### Class-Based Libraries
 

@@ -69,4 +69,4 @@ JSON stores visible fields, not the private owner identity of a local ADT.
 After parsing, validate the incoming shape and reconstruct it with the local
 qualified constructor before a qualified match. Plain `obj` values remain
 appropriate for JSON-facing records. See the complete boundary example in
-[Chapter 14 §3](../../part3/chapter14/3-library-patterns.md).
+Chapter 14 §3.

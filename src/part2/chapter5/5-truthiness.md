@@ -49,4 +49,4 @@ In Lykn surface code, truthiness works the same way — `if` evaluates its test 
 The local `Option` family distinguishes "user not found" (returns
 `Option:None`) from "user exists but has a falsy value" (returns
 `(Option:Some 0)` or `(Option:Some "")`). The constructor belongs to this
-source unit; there is no automatic Option prelude. See [Chapter 10](../chapter10/1-why-adts.md) for qualified construction and matching. Lykn keeps JavaScript truthiness while making this alternative explicit.
+source unit; there is no automatic Option prelude. See Chapter 10 for qualified construction and matching. Lykn keeps JavaScript truthiness while making this alternative explicit.
