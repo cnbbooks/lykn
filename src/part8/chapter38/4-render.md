@@ -31,10 +31,11 @@ DOM rendering with `document:create-element` — no `innerHTML` for user data (X
   (set! div:class-name "entry")
 
   (bind link (document:create-element "a"))
-  (set! link:href (template "http://localhost:8080/" entry:code))
-  (set! link:target "_blank")
-  (set! link:class-name "code")
-  (set! link:text-content entry:code)
+  (multi-set!
+    ((link:href (template "http://localhost:8080/" entry:code))
+     (link:target "_blank")
+     (link:class-name "code")
+     (link:text-content entry:code)))
   (div:append-child link)
 
   (div:append-child (document:create-text-node (template " → " entry:url)))
@@ -56,4 +57,8 @@ DOM rendering with `document:create-element` — no `innerHTML` for user data (X
   div)
 ```
 
-Every element created programmatically. `set!` for DOM property assignment. `text-content` escapes automatically. The render is destructive (clear + rebuild) — simple and correct for a small app.
+Every element is created programmatically. The four anchor properties are
+assigned together because they describe one link; `multi-set!` applies those
+writes from top to bottom, so later values can read earlier state. `text-content`
+escapes automatically. The render is destructive (clear + rebuild) — simple
+and correct for a small app.
