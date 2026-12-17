@@ -10,7 +10,7 @@ For example, this binding initializer leaves out `Empty`:
 
 ```text
 (type Shape (Filled :number amount) Empty)
-(bind amount (match (Filled 7) ((Filled value) value)))
+(bind amount (match (Shape:Filled 7) ((Shape:Filled value) value)))
 ```
 
 The native `lykn check` and `lykn compile` commands reject it with a
@@ -21,12 +21,15 @@ semantic check and does not disappear when runtime assertions are stripped.
 ### What the closed-family proof establishes
 
 The subject supplies the owner evidence. Arm names alone do not: a foreign,
-shadowed, imported, aliased, or arbitrary object does not become a proven local
-ADT subject just because its arms mention familiar constructors. The new proof
-requires a fresh fielded-constructor subject; a bare zero-field value such as
-`Empty` is outside that subject route, although `Empty` remains a sibling case
-when a fresh `Filled` subject is checked. The proof is deliberately limited to
-cases the native compiler can identify and inspect safely.
+shadowed, imported, or arbitrary object does not become a proven local ADT
+subject just because its arms mention familiar constructors. An immutable
+alias of a declared namespace preserves that owner's identity when a case is
+qualified. That does not make a subject stored in a value alias a blanket
+closed-family proof. The new proof requires a fresh fielded-constructor
+subject; a bare zero-field value such as `Shape:Empty` is outside that subject
+route, although `Shape:Empty` remains a sibling case when a fresh
+`Shape:Filled` subject is checked. The proof is deliberately limited to cases
+the native compiler can identify and inspect safely.
 
 **Guards make clauses partial.** A guarded row does not count toward coverage,
 even when its guard is the literal `true`. The checker treats guarded rows
@@ -38,9 +41,9 @@ When every row is guarded, none contributes to the matrix:
 ```text
 (type Shape (Filled :number amount) Empty)
 (bind amount
-  (match (Filled 7)
-    ((Filled value) :when true value)
-    (Empty :when true 0)))
+  (match (Shape:Filled 7)
+    ((Shape:Filled value) :when true value)
+    (Shape:Empty :when true 0)))
 ```
 
 The native CLI rejects this source with both `Filled` and `Empty` missing; a
@@ -58,7 +61,7 @@ following source is rejected.
 ```text
 (type Signal Red Green)
 (func describe :args (:any response) :returns :string
-  :body (match response (Red "red") (Green "green")))
+  :body (match response (Signal:Red "red") (Signal:Green "green")))
 
 non-exhaustive match: an explicit :any subject requires an unguarded fallback
 suggestion: add an unguarded wildcard `_` or binding clause
@@ -99,10 +102,12 @@ remain comparisons. This rule does not promise a `true`/`false` domain. Other
 annotations, nested payloads and subjects whose origin is not proved by this
 narrow route remain outside it.
 
-**Nested patterns do not imply a recursive family proof.** A pattern such as
-`(Ok (Some value))` tests nested tags, but it does not by itself establish all
-possible nested payload combinations. Include a fallback when those
-combinations are not handled explicitly.
+**Nested patterns do not imply a recursive family proof.** If a local
+`Result:Ok` field is declared as an `Option`, then
+`(Result:Ok (Option:Some value))` checks the outer Result owner and the inner
+Option owner. That pattern does not by itself establish all possible nested
+payload combinations. Include a fallback when those combinations are not
+handled explicitly; visible case names alone do not identify either owner.
 
 ### The Escape Hatch
 

@@ -152,10 +152,15 @@ Exceptions are for *unexpected* failures — bugs, network errors, resource exha
   :args (:string id)
   :returns :any
   :body (if (users:has id)
-          (Ok (users:get id))
-          (Err "user not found")))
+          (Result:Ok (users:get id))
+          (Result:Err "user not found")))
 ```
 
-A `Result` is a value, not a control flow disruption. You handle it with `match`, and the compiler ensures you handle both cases. Exceptions unwind the stack; `Result` values flow through normal returns.
+A `Result` is a value, not a control-flow disruption. `Result` owns these
+qualified constructors in this source unit; another module cannot infer that
+owner from the case names. A later match can prove coverage when its subject
+provides the native analyzer's local-family evidence. Exceptions unwind the
+stack; `Result` values flow through normal returns. The complete matching
+lesson is in [Chapter 10](../chapter10/8-option-result.md).
 
 The guidance: exceptions for bugs (things that shouldn't happen), `Result` for expected failures (things that might happen). This is a Rust pattern that Lykn adopts — not the only way, but the Lykn way.

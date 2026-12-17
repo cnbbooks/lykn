@@ -28,11 +28,11 @@ The same problem, two solutions.
   :args (:any shape)
   :returns :number
   :body (match shape
-    ((Circle r) (* Math:PI r r))
-    ((Rect w h) (* w h))
+    ((Shape:Circle r) (* Math:PI r r))
+    ((Shape:Rect w h) (* w h))
     (_ (do (throw (new Error "area: value is outside Shape"))))))
 
-(bind shapes #a((Circle 5) (Rect 3 4)))
+(bind shapes #a((Shape:Circle 5) (Shape:Rect 3 4)))
 (bind areas (shapes:map (fn (:any s) (area s))))
 ```
 
@@ -42,7 +42,8 @@ The `type`/`match` version:
 - No `this`, no `new`, no inheritance chain
 - **Exhaustive local ADT matches** — the compiler checks declared variants when a fresh local value proves the subject type. A direct `:any` input also needs an explicit fallback.
 - **Functions separate from data** — add new operations without modifying the type
-- **Data is transparent** — `console.log` shows `{tag: "Circle", radius: 5}`, not `Circle {}`
+- **Payloads are inspectable** — the visible case tag and fields are ordinary
+  data; the tag string alone does not establish the local owner.
 
 The class version:
 - Familiar to OOP developers

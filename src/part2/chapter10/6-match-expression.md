@@ -10,20 +10,20 @@ the results through the optional console package:
 (type Shape (Filled :number amount) Empty)
 
 (bind amount
-  (match (Filled 7)
-    ((Filled value) value)
-    (Empty 0)))
+  (match (Shape:Filled 7)
+    ((Shape:Filled value) value)
+    (Shape:Empty 0)))
 
 (bind total
   (+ 10
-    (match (Filled amount)
-      ((Filled value) value)
-      (Empty 0))))
+    (match (Shape:Filled amount)
+      ((Shape:Filled value) value)
+      (Shape:Empty 0))))
 
 (func selected :args () :returns :number
-  :body (match (Filled total)
-          ((Filled value) value)
-          (Empty 0)))
+  :body (match (Shape:Filled total)
+          ((Shape:Filled value) value)
+          (Shape:Empty 0)))
 
 (consl:log amount)
 (consl:log total)
@@ -43,12 +43,13 @@ source is rejected by the native `lykn check` and both ordinary and stripped
 ```text
 (type Shape (Filled :number amount) Empty)
 (func selected :args () :returns :number
-  :body (match (Filled 7)
-          ((Filled value) value)))
+  :body (match (Shape:Filled 7)
+          ((Shape:Filled value) value)))
 ```
 
-Each command reports `non-exhaustive match: missing 'Empty'`. The compiler
-does not infer a complete family from the lone `(Filled value)` arm.
+Each command reports `non-exhaustive match: missing 'Empty'`. The fresh
+`Shape:Filled` subject establishes the local owner; its qualified arm leaves
+the zero-field sibling uncovered.
 
 The repository setup and pinned separate-consumer steps are given with the
 first console example in Section 10.3.

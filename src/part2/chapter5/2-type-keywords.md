@@ -54,6 +54,10 @@ The examples below show how value annotations work on parameters, constructor fi
 
 The value-checking keywords use the checks from the table above in `func`, `fn`, `type`, and `bind`. For `bind` specifically, the compiler is smart about literals: `(bind :number x 42)` emits no runtime check because `42` is obviously a number. `(bind :number x "hello")` is a compile error because the mismatch is statically visible. Only non-literal initializers get runtime checks.
 
+The `Circle` declaration owns its same-spelled `Circle` case. A value made
+from that case is written `Circle:Circle`; the declaration alone does not
+create a flat `Circle` constructor binding.
+
 ### What the Check Looks Like
 
 ```lisp

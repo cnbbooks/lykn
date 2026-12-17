@@ -28,9 +28,13 @@ mdify/
   packages/
     mdify/
       mod.lykn           ← entry point
-      parser.lykn        ← Markdown parser
-      renderer.lykn      ← HTML renderer
+      document.lykn      ← private Block type, parser, and renderer
   test/
-    parser.test.js
-    renderer.test.js
+    document.test.js
 ```
+
+`Block` belongs to one lexical owner: `document.lykn` declares the type and
+keeps parsing and rendering together. That module exports only a normal
+`render-markdown` function returning a string. The CLI consumes that string;
+tests observe rendered output. The private variants do not cross a module
+boundary, where a matching tag or object shape could not establish membership.

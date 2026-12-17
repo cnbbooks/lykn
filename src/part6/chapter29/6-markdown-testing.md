@@ -46,13 +46,14 @@ The `continue` annotation concatenates blocks within a section:
 ````markdown
 ```lisp,continue
 (type Color Red Green Blue)
+(bind stop Color:Red)
 ```
 
 Now use it:
 
 ```lisp,continue
-(match my-color
-  (Red "stop") (Green "go") (Blue "sky"))
+(match stop
+  (Color:Red "stop") (Color:Green "go") (Color:Blue "sky"))
 ```
 ````
 

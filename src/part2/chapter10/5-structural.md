@@ -96,3 +96,44 @@ below. That structural-only match still compiles. An object missing `data` or
 At runtime, the missing-key input throws `match: no matching pattern`. Replacing
 the binding with `null` has the same result. Add `_` for an open module-bound
 value because the compiler does not yet require one for this subject.
+
+### Same Shape, Different Owner
+
+An `obj` pattern selects visible data. A qualified pattern checks a local
+owner. Validate the incoming fields before constructing a nominal `Label`:
+
+```lisp
+(type Label Missing (Text :string value))
+
+(func reconstruct-label
+  :args (:any input)
+  :returns :any
+  :body
+  (if (and
+        (and (!= input null) (= (typeof input) "object"))
+        (= input:tag "Text")
+        (Object:hasOwn input "value")
+        (= (typeof input:value) "string"))
+    (Label:Text input:value)
+    Label:Missing))
+
+(bind plain (obj :tag "Text" :value "hello"))
+(match plain
+  ((obj :tag "Text" :value text) (console:log "structural" text))
+  (_ (console:log "other shape")))
+(match plain
+  ((Label:Text text) (console:log "nominal" text))
+  (_ (console:log "outside Label")))
+(match (reconstruct-label plain)
+  ((Label:Text text) (console:log "rebuilt" text))
+  (Label:Missing (console:log "invalid")))
+```
+```text
+structural hello
+outside Label
+rebuilt hello
+```
+
+The first match is deliberately structural. Matching the same plain object
+with `Label:Text` falls through; the validated constructor call restores local
+membership. The complete nested JSON boundary is in [Chapter 14 §3](../../part3/chapter14/3-library-patterns.md).

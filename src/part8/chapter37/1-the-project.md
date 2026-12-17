@@ -33,9 +33,13 @@ shortn/
   packages/
     shortn/
       mod.lykn           ← server entry point
-      routes.lykn        ← route handlers
-      storage.lykn       ← Deno KV wrapper
+      routes.lykn        ← HTTP handlers using structural records
+      storage.lykn       ← private ShortUrl owner and Deno KV boundary
       codes.lykn         ← short code generation
   test/
     routes.test.js
 ```
+
+The route and storage interfaces carry plain records with validated fields.
+Only `storage.lykn` constructs or matches its private `ShortUrl:Entry`; KV
+persists the record fields, not the local nominal owner.

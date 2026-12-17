@@ -40,9 +40,13 @@ In Lykn surface code, truthiness works the same way — `if` evaluates its test 
   (redirect-to-login))
 
 ;; Option check (Lykn-style — explicit and precise)
-(if-let ((Some user) (find-user id))
+(type Option (Some :any value) None)
+(if-let ((Option:Some user) (find-user id))
   (greet user)
   (redirect-to-login))
 ```
 
-The `Option` version distinguishes "user not found" (returns `None`) from "user exists but has a falsy value" (returns `(Some 0)` or `(Some "")`). This is a preview of Chapter 10, where `Option`, `Result`, and exhaustive pattern matching get their full treatment. For now, the point is: Lykn gives you truthiness because JavaScript gives you truthiness, but it also gives you better alternatives.
+The local `Option` family distinguishes "user not found" (returns
+`Option:None`) from "user exists but has a falsy value" (returns
+`(Option:Some 0)` or `(Option:Some "")`). The constructor belongs to this
+source unit; there is no automatic Option prelude. See [Chapter 10](../chapter10/1-why-adts.md) for qualified construction and matching. Lykn keeps JavaScript truthiness while making this alternative explicit.

@@ -13,6 +13,7 @@ Parses a JSON string into a JavaScript value. Throws `SyntaxError` on invalid in
 ```lisp
 (import "@lykn/consl" consl)
 ;; With error handling
+(type Result (Ok :any value) (Err :string message))
 (try
   (bind data (JSON:parse input))
   (process data)
@@ -24,11 +25,14 @@ Parses a JSON string into a JavaScript value. Throws `SyntaxError` on invalid in
   :args (:string input)
   :returns :any
   :body
-  (try (Ok (JSON:parse input))
-    (catch e (Err e:message))))
+  (try (Result:Ok (JSON:parse input))
+    (catch e (Result:Err e:message))))
 ```
 
-Parsing JSON is a classic "expected failure" — invalid input is a data condition, not a bug. The `Result` pattern from Chapter 10 handles it cleanly.
+This example declares a local Result family and uses its qualified
+constructors. Parsing JSON is a classic "expected failure" — invalid input is
+a data condition, not a bug. A separate module must establish its own family
+or use an explicitly supported boundary.
 
 ### `JSON:stringify`
 
@@ -61,4 +65,8 @@ Strings, numbers, booleans, `null`, arrays, and objects (with string keys only).
 
 ### JSON and Lykn's Data Conventions
 
-Lykn's `type` constructors produce tagged objects: `{ tag: "Ok", value: 42 }`. These serialize to JSON naturally — no custom `toJSON` needed. `obj` with keywords produces clean JSON-friendly objects too. The surface language's conventions align with JSON out of the box.
+JSON stores visible fields, not the private owner identity of a local ADT.
+After parsing, validate the incoming shape and reconstruct it with the local
+qualified constructor before a qualified match. Plain `obj` values remain
+appropriate for JSON-facing records. See the complete boundary example in
+[Chapter 14 §3](../../part3/chapter14/3-library-patterns.md).

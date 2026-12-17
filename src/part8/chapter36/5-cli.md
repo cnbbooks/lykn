@@ -2,17 +2,21 @@
 
 ```lisp
 (import "@lykn/consl" consl)
+(import "./document.lykn" document)
+(type CliResult
+  (Args :object options)
+  (CliError :string message))
+
 (async (func main
   :args (:array args)
   :body
   (bind parsed (parse-args args))
   (match parsed
-    ((Ok (obj :input input :output output))
+    ((CliResult:Args (obj :input input :output output))
      (bind source (await (read-input input)))
-     (bind blocks (parse-markdown source))
-     (bind html (render-blocks blocks))
+     (bind html (document:render-markdown source))
      (await (write-output output html)))
-    ((Err message)
+    ((CliResult:CliError message)
      (consl:error (template "Error: " message))
      (Deno:exit 1)))))
 
@@ -32,7 +36,7 @@
       (do
         (swap! input (fn () arg))
         (swap! i (fn (:number n) (+ n 1))))))
-  (Ok (obj :input (express input) :output (express output))))
+  (CliResult:Args (obj :input (express input) :output (express output))))
 
 (async (func read-input
   :args (:any path)
@@ -51,4 +55,7 @@
 (await (main Deno:args))
 ```
 
-The `Result` pattern for `parse-args` means errors are data, not exceptions. The `match` in `main` handles both cases explicitly. The `async` functions handle file I/O with `await`.
+`CliResult` is local to the CLI module: its two outcomes are ordinary
+module-owned cases, not built-in `Result` constructors. `document.lykn` keeps
+its separate `Block` family private and exposes `render-markdown`, which
+returns a string. The `async` functions handle file I/O with `await`.

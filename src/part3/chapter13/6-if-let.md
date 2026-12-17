@@ -5,41 +5,48 @@ Pattern-based conditional binding. Bind a value and branch based on whether a pa
 ### `if-let` — With an Else Branch
 
 ```lisp
-(if-let ((Some user) (find-user id))
-  (greet user)
-  (redirect-to-login))
+(type Option (Some :any value) None)
+(bind found (Option:Some "Ada"))
+(if-let ((Option:Some user) found)
+  (console:log "found" user)
+  (console:log "not found"))
 ```
 
-```javascript
-{
-  const t__gensym0 = findUser(id);
-  if (t__gensym0.tag === "Some") {
-    const user = t__gensym0.value;
-    greet(user);
-  } else {
-    redirectToLogin();
-  }
-}
-```
+The case pattern resolves through the local `Option` owner. Its match checks
+the declared family and case; a matching `tag` string on an unrelated object
+is not enough.
 
 ### `when-let` — No Else Branch
 
 ```lisp
-(when-let ((Ok data) (fetch-data url))
-  (process data))
+(type Result (Ok :string value) (Err :string message))
+(bind reply (Result:Ok "loaded"))
+(when-let ((Result:Ok data) reply)
+  (console:log "loaded" data))
 ```
 
 If the pattern doesn't match, nothing happens. No else branch, no fallback.
 
 ### Three Pattern Types
 
-**ADT constructor** — PascalCase triggers constructor matching:
+**Qualified ADT case** — name the owner and case:
 
 ```lisp
-(if-let ((Some v) (find id))
-  (use v)
-  (fallback))
+(type Lookup (Found :string value) Missing)
+(type Remote (Found :string value))
+
+(bind local (Lookup:Found "local"))
+(bind remote (Remote:Found "remote"))
+(if-let ((Lookup:Found value) local)
+  (console:log "local" value)
+  (console:log "local fallback"))
+(if-let ((Lookup:Found value) remote)
+  (console:log "matched" value)
+  (console:log "foreign owner fallback"))
 ```
+
+The second `if-let` falls through even though both families have a case named
+`Found`.
 
 **Simple binding** — lowercase triggers nil check:
 
@@ -49,7 +56,9 @@ If the pattern doesn't match, nothing happens. No else branch, no fallback.
   (start-default))
 ```
 
-This binds `config` if `(load-config)` is not null/undefined. PascalCase distinguishes constructors from simple bindings: `Some` checks `.tag`, `config` checks `!= null`.
+This binds `config` if `(load-config)` is not null/undefined. The qualified
+`Lookup:Found` pattern is a declared case; capitalization alone does not
+establish constructor identity.
 
 **Structural** — `obj` pattern checks properties:
 

@@ -22,6 +22,12 @@ A complete example combining cells, threading, pattern matching, and immutable u
 
 Every mutation goes through `swap!`. Every data update produces a new value via `assoc` and `conj`. The cell contains the state; the functions transform it. The `!` in `swap!` marks the only place where anything changes.
 
+`Option` is a local family declared in this source unit; the runtime does not
+provide ambient `Some` or `None` constructors. A consumer in another module
+needs its own local family or an explicitly supported module boundary. Use
+qualified forms such as `Option:Some` and `Option:None` where this family is
+constructed or matched.
+
 ### A Pipeline
 
 ```lisp

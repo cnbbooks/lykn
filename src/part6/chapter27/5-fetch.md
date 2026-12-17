@@ -29,13 +29,15 @@ Modern HTTP requests from the browser.
 ### With Result
 
 ```lisp
+(type Result (Ok :any value) (Err :string message))
+
 (async (func safe-fetch
   :args (:string url)
   :body
   (try
     (bind response (await (fetch url)))
-    (Ok (await (response:json)))
-    (catch e (Err e:message)))))
+    (Result:Ok (await (response:json)))
+    (catch e (Result:Err e:message)))))
 ```
 
 The Fetch API returns promises — `async`/`await` (Ch 17) is the natural companion.

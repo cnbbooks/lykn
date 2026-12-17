@@ -45,20 +45,27 @@ async function safeFetch(url) {
 For expected failures, return `Result` instead of catching:
 
 ```lisp
+(type Result (Ok :any value) (Err :string message))
+
 (async (func safe-fetch
   :args (:string url)
   :body
   (try
     (bind response (await (fetch url)))
-    (Ok (await (response:json)))
+    (Result:Ok (await (response:json)))
     (catch e
-      (Err e:message)))))
+      (Result:Err e:message)))))
 
 ;; Caller uses match
 (match (await (safe-fetch "/api/data"))
-  ((Ok data) (process data))
-  ((Err msg) (show-error msg)))
+  ((Result:Ok data) (process data))
+  ((Result:Err msg) (show-error msg))
+  (_ (show-unrecognized-response)))
 ```
+
+This is a local `Result` family: `safe-fetch` constructs `Result:Ok` and
+`Result:Err`, and the caller names those same cases. The fallback remains
+because the awaited function call is an open subject.
 
 The distinction, reinforced from Chapters 9 and 10:
 

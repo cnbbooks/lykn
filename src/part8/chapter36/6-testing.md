@@ -4,26 +4,20 @@ Tests import the compiled JavaScript and use Deno's test runner:
 
 ```javascript
 import { assertEquals } from "jsr:@std/assert";
-import { parseMarkdown } from "../dist/parser.js";
-import { renderBlocks } from "../dist/renderer.js";
+import { renderMarkdown } from "../dist/document.js";
 
 Deno.test("parses a heading", () => {
-  const blocks = parseMarkdown("# Hello");
-  assertEquals(blocks.length, 1);
-  assertEquals(blocks[0].tag, "Heading");
-  assertEquals(blocks[0].level, 1);
-  assertEquals(blocks[0].text, "Hello");
+  assertEquals(renderMarkdown("# Hello"), "<h1>Hello</h1>");
 });
 
 Deno.test("renders bold inline", () => {
-  const blocks = parseMarkdown("This is **bold** text.");
-  const html = renderBlocks(blocks);
+  const html = renderMarkdown("This is **bold** text.");
   assertEquals(html, "<p>This is <strong>bold</strong> text.</p>");
 });
 
 Deno.test("renders a code block", () => {
   const md = "```python\nprint('hi')\n```";
-  const html = renderBlocks(parseMarkdown(md));
+  const html = renderMarkdown(md);
   assertEquals(
     html,
     '<pre><code class="language-python">print(\'hi\')</code></pre>'
@@ -31,4 +25,7 @@ Deno.test("renders a code block", () => {
 });
 ```
 
-Run with `lykn test`. Tests verify the full pipeline: parse Markdown → produce `Block` values → render HTML.
+Run with `lykn test`. These tests exercise the full pipeline through the
+module's string API. They deliberately do not inspect `.tag` or other internal
+variant fields: a JavaScript-visible discriminator is not proof of local
+`Block` ownership.

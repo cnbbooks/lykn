@@ -93,6 +93,66 @@ The DOM element is accessed via colon syntax. State is managed in a cell. The cl
 
 JavaScript APIs return plain objects. Structural `match` (Ch 10) handles them without wrapping in ADTs. The `obj` pattern checks property existence and destructures in one step.
 
+### Validate and reconstruct a local ADT
+
+Decoded JSON and enumerable copies carry fields, not a local owner's
+identity. Check the fields your application accepts, then use its constructors
+to rebuild a value. This complete program shows the plain decoded value
+falling through, followed by the reconstructed nested value matching.
+
+```lisp
+(type Label Missing (Text :string value))
+(type Envelope (Wrapped :Label label))
+
+(func describe-envelope
+  :args (:any envelope)
+  :returns :string
+  :body
+  (match envelope
+    ((Envelope:Wrapped (Label:Text value)) (template "text: " value))
+    (_ "outside Envelope")))
+
+(func validate-envelope
+  :args (:any input)
+  :returns :any
+  :body
+  (if (and
+        (and (!= input null) (= (typeof input) "object"))
+        (= input:tag "Wrapped")
+        (Object:hasOwn input "label")
+        (and
+          (and (!= input:label null) (= (typeof input:label) "object"))
+          (= input:label:tag "Text")
+          (Object:hasOwn input:label "value")
+          (= (typeof input:label:value) "string")))
+    (Envelope:Wrapped (Label:Text input:label:value))
+    null))
+
+(bind original (Envelope:Wrapped (Label:Text "hello")))
+(bind enumerable-copy (Object:assign (obj) original))
+(bind decoded (JSON:parse (JSON:stringify original)))
+(bind malformed
+  (obj :tag "Wrapped" :label (obj :tag "Text" :value 42)))
+(console:log (describe-envelope original))
+(console:log (describe-envelope enumerable-copy))
+(console:log (describe-envelope decoded))
+(console:log (describe-envelope (validate-envelope decoded)))
+(console:log (describe-envelope (validate-envelope malformed)))
+```
+```text
+text: hello
+outside Envelope
+outside Envelope
+text: hello
+outside Envelope
+```
+
+The enumerable copy and JSON round-trip retain visible fields but lose private
+owner identity. Validation rejects the wrong payload type and rebuilds only
+accepted data. The `tag` fields help validate the external format, but matching
+them alone never creates nominal identity. The constructor calls do. For the
+shorter structural contrast, see [Chapter 10 §10.5](../../part2/chapter10/5-structural.md); for the local value contract, see [§10.2](../../part2/chapter10/2-type.md).
+
 ### Class-Based Libraries
 
 When a library requires `new` or expects `this`-bound methods:

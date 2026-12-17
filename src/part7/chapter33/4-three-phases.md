@@ -11,9 +11,10 @@ Build the type registry and function signatures.
   blessed-type metadata.
 - Scan `func` signatures to register arities, type keywords, and multi-clause
   dispatch signatures.
-- Register built-in `Option` and `Result` metadata for analysis. This registry
-  metadata makes their types and constructors known to the checker; it is not
-  an implicit runtime import or a mandatory `lykn/core` module.
+- Register compatibility `Option` and `Result` metadata for analysis where
+  the checker needs it. This metadata is not a source-level local owner, does
+  not create `Some`/`None`/`Ok`/`Err` bindings, and does not install a runtime
+  prelude or mandatory `lykn/core` module.
 
 ### Phase 2: Analysis
 
@@ -44,7 +45,8 @@ Transform the analyzed surface AST into kernel forms.
 - `func` becomes functions with type checks, contracts, and dispatch chains.
 - `bind` becomes a `const`, with a type check when annotated.
 - `fn` becomes an arrow function with its applicable checks.
-- `type` becomes constructor functions with field validation.
+- `type` establishes a local owner namespace and qualified case values or
+  functions with field validation.
 - `match` becomes branches, using an IIFE in value position.
 - `cell` becomes an object, and threading forms become nested calls or IIFEs.
 - `--strip-assertions` removes runtime type checks and contracts; it does not

@@ -5,6 +5,14 @@ Render a list of `Block` values to HTML.
 ### Block Rendering
 
 ```lisp
+(type Block
+  (Heading :number level :string text)
+  (Paragraph :string text)
+  (CodeBlock :string language :string code)
+  (ListBlock :array items)
+  (Blockquote :string text)
+  Empty)
+
 (func render-blocks
   :args (:array blocks)
   :returns :string
@@ -19,29 +27,30 @@ Render a list of `Block` values to HTML.
   :returns :string
   :body
   (match block
-    ((Heading level text)
+    ((Block:Heading level text)
      (template "<h" level ">" (render-inline text) "</h" level ">"))
-    ((Paragraph text)
+    ((Block:Paragraph text)
      (template "<p>" (render-inline text) "</p>"))
-    ((CodeBlock language code)
+    ((Block:CodeBlock language code)
      (template "<pre><code class=\"language-" language "\">"
        (escape-html code) "</code></pre>"))
-    ((ListBlock items)
+    ((Block:ListBlock items)
      (template "<ul>\n"
        (->> items
          (:map (fn (:string item) (template "  <li>" (render-inline item) "</li>")))
          (:join "\n"))
        "\n</ul>"))
-    ((Blockquote text)
+    ((Block:Blockquote text)
      (template "<blockquote>" (render-inline text) "</blockquote>"))
-    ((Empty) "")
+    (Block:Empty "")
     (_ (do (throw (new Error "render-block: value is outside Block"))))))
 ```
 
-`block` is an explicit `:any` input, so the source includes an unguarded
-fallback for values outside the listed block forms. The compiler checks a
-declared family when a fresh, proved local ADT value establishes that family.
-This `:any` parameter does not make that closed-family claim.
+`block` remains an open `:any` input, so retain the unguarded `_` fallback.
+This helper is a fragment from `document.lykn`, where `Block` is declared and
+locally constructed values use qualified patterns. The open parameter itself
+does not establish family membership or prove exhaustiveness. The module
+boundary is after rendering, where only a string leaves.
 
 ### Inline Rendering
 
@@ -67,6 +76,15 @@ Regex pipeline for bold, italic, code, and links:
     (:replace (regex "&" "g") "&amp;")
     (:replace (regex "<" "g") "&lt;")
     (:replace (regex ">" "g") "&gt;")))
+
+(func render-markdown
+  :args (:string source)
+  :returns :string
+  :body
+  (bind blocks (parse-markdown source))
+  (render-blocks blocks))
+
+(exports render-markdown)
 ```
 
-The threading macro makes the pipeline readable: escape, replace code, replace bold, replace italic, replace links. Each step transforms the string.
+The threading macro makes the pipeline readable: escape, replace code, replace bold, replace italic, replace links. Each step transforms the string. The `Block` declaration is repeated from §2 only as a doctest preamble; include it once when assembling `document.lykn`. This renderer page also omits the other private helper definitions for brevity.

@@ -64,4 +64,4 @@ The outer `alias` reaches into `person.address`; the inner `(object city zip)` e
 
 ### The Constructor-Destructor Principle
 
-Notice the symmetry: `(object (name "Duncan") (age 42))` constructs an object in kernel syntax. `(object name age)` in pattern position destructures one. Same form, opposite direction. This is the constructor-as-destructor principle from DD-06, and it's the same insight that makes `(Some v)` work as both a constructor and a `match` pattern in Chapter 10.
+Notice the symmetry: `(object (name "Duncan") (age 42))` constructs an object in kernel syntax. `(object name age)` in pattern position destructures one. Same form, opposite direction. This is the constructor-as-destructor principle from DD-06. Chapter 10 uses the same idea for nominal cases, with their owner made explicit: `(Option:Some value)` constructs and matches that case.

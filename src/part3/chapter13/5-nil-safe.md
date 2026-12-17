@@ -36,10 +36,16 @@ The compiler wraps `some->` in an IIFE with sequential bindings. After each step
 ;; JS interop: nullable values
 (some-> user (get :address) (get :street))
 
-;; Lykn-native: Option values
-(if-let ((Some addr) (get-address user))
+;; Lykn-native: this source unit declares its Option family
+(type Option (Some :object value) None)
+(bind address-option (Option:Some (obj :street "Willow Lane")))
+(if-let ((Option:Some addr) address-option)
   addr:street
   "no address")
 ```
 
-The two mechanisms serve different data: `some->` for JS interop (nullable APIs), `match`/`if-let` for surface-native data (Option/Result).
+The two mechanisms serve different data: `some->` handles JavaScript
+`null`/`undefined`, while a qualified case pattern handles values from the
+explicitly declared local `Option` family. `Option:Some` is not supplied by an
+automatic prelude. See [Chapter 10 §10.8](../../part2/chapter10/8-option-result.md) for
+the matching family conventions.

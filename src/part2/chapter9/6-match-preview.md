@@ -4,9 +4,12 @@ Many of the control flow patterns in this chapter — nested `if`/`else` chains,
 
 ```lisp
 ;; Instead of nested if-else
+(type Result (Ok :any value) (Err :string message))
+
 (match response
-  ((Ok data) (process data))
-  ((Err e) (handle-error e)))
+  ((Result:Ok data) (process data))
+  ((Result:Err e) (handle-error e))
+  (_ (handle-unrecognized response)))
 
 ;; Instead of switch
 (match status
@@ -21,6 +24,10 @@ Many of the control flow patterns in this chapter — nested `if`/`else` chains,
   (_ "moderate"))
 ```
 
-`match` provides exhaustiveness checking — missing a case is a compile error, not a runtime surprise. It provides pattern destructuring — extracting values from tagged objects in the same expression that tests their shape. And it provides guards — arbitrary conditions attached to individual arms.
+`match` provides bounded exhaustiveness checks for subjects whose local owner
+the native analyzer can prove. This preview uses an open `response`, so its
+explicit fallback describes unrecognized values; the two constructor arms do
+not by themselves prove the subject belongs to `Result`. It also provides
+pattern destructuring and guards — conditions attached to individual arms.
 
 When you reach for a chain of `if`/`else` that dispatches on shape or value, consider `match` instead. The next chapter covers it in full.

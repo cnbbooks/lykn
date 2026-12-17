@@ -28,14 +28,20 @@ Each endpoint is an async function that returns a `Response`.
   :body
   (try
     (bind body (await (request:json)))
-    (if (= body:url undefined)
+    (if (or
+          (not (= (typeof body) "object"))
+          (= body null)
+          (not (Object:hasOwn body "url"))
+          (not (= (typeof body:url) "string"))
+          (= body:url ""))
       (json-response (obj :error "url required") 400)
       (do
         (bind code (await (generate-unique-code)))
-        (bind entry (Entry code body:url (Date:now) 0))
+        (bind entry (obj :code code :url body:url
+                         :created-at (Date:now) :clicks 0))
         (await (save-entry entry))
         (json-response
-          (obj :code code :short-url (template "http://localhost:8080/" code)) 200)))
+          (obj :code code :short_url (template "http://localhost:8080/" code)) 200)))
     (catch e
       (json-response (obj :error e:message) 400))))))
 ```
@@ -51,11 +57,14 @@ Each endpoint is an async function that returns a `Response`.
     (new Response "Not Found" (obj :status 404))
     (do
       (await (increment-clicks code))
-      (match entry
-        ((Entry c url ca clicks)
-         (bind headers (new Headers))
-         (headers:set "Location" url)
-         (new Response null (obj :status 302 :headers headers)))))))))
+      (do
+        (bind headers (new Headers))
+        (headers:set "Location" entry:url)
+        (new Response null (obj :status 302 :headers headers))))))))
 ```
 
-Each handler takes typed inputs, returns a Promise of Response, uses `match` on `type` variants, and returns appropriate HTTP status codes.
+Handlers accept open HTTP and JSON values, so validate own fields and
+primitive types before using them. Route and storage APIs pass plain records;
+`ShortUrl` remains private inside storage. This also keeps malformed request
+data on the explicit 400 path instead of treating a matching key as proof of
+membership.

@@ -114,18 +114,18 @@ This is what the kernel *cannot* do. The surface provides `type` for defining al
   :args (:any shape)
   :returns :string
   :body (match shape
-    ((Circle r) (+ "circle with radius " r))
-    ((Rect w h) (+ w "×" h " rectangle"))
-    ((Point) "a point")
+    ((Shape:Circle r) (+ "circle with radius " r))
+    ((Shape:Rect w h) (+ w "×" h " rectangle"))
+    (Shape:Point "a point")
     (_ (do (throw (new Error "describe: value is outside Shape"))))))
 ```
 
-The `type` form defines three cases: the fielded constructors `Circle` and
-`Rect`, plus the zero-field singleton value `Point`. The fielded constructors
-compile to functions that return tagged objects, such as
-`{ tag: "Circle", radius: 5 }`. `Point` is already a tagged value and is
-written without a call. The `match` form compiles to an if-chain that tests
-the `tag` field and extracts relevant values.
+The `type` form declares three cases in the local `Shape` owner namespace:
+fielded `Shape:Circle` and `Shape:Rect`, plus the zero-field value
+`Shape:Point`. Case names do not create flat bindings. Write a fielded pattern
+with its owner, and write the zero-field case as a value. The visible `tag`
+field describes the case; equal tag text by itself does not establish `Shape`
+ownership. The source-level contract is in [Chapter 10](../../part2/chapter10/1-why-adts.md).
 
 Here `shape` is an explicit `:any` input, so callers can pass values outside
 `Shape`. The unguarded fallback makes that policy part of the source. For a

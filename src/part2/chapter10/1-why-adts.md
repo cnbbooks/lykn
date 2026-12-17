@@ -32,7 +32,7 @@ What if `process()` throws? The `catch` catches that too. The error handler inte
 
 ### The Solution
 
-Data types that *say what they mean*:
+An explicitly declared local family makes the possible cases visible:
 
 ```lisp
 (type Option
@@ -40,14 +40,27 @@ Data types that *say what they mean*:
   None)
 ```
 
-`Some` means "I have a value." `None` means "I don't." There's no ambiguity. No falsy confusion. And `match` forces you to handle both:
+`Option:Some` means "I have a value." `Option:None` means "I don't." The
+family is local to this source unit; these constructors are not supplied by an
+automatic prelude. On a fresh local constructor subject, the native compiler
+checks that unguarded rows cover the declared family. Inputs from an open
+boundary need an explicit fallback.
 
 ```lisp
-(match (find-user id)
-  ((Some user) (greet user))
-  (None (redirect)))
+(type Option
+  (Some :any value)
+  None)
+
+(match (Option:Some 0)
+  ((Option:Some user) (greet user))
+  (Option:None (redirect)))
 ```
 
-If you forget `None`, it's a compile error — not a runtime surprise three months later when a user with ID `0` can't log in.
+The handlers stand for functions in the surrounding application; this fence
+is a pattern excerpt with its local owner declared.
+
+Here the fresh subject establishes `Option`, so omitting `Option:None` is a
+compile-time coverage error. A match on an arbitrary result needs its own
+fallback; the arm spellings alone do not establish the subject's owner.
 
 This is where BugAID's research pays off: "dereferenced non-values" is the #1 bug pattern across 105,133 commits. `Option` eliminates it by construction. You can't dereference a `None` because `match` won't let you reach the `Some` branch without also handling the `None` branch.

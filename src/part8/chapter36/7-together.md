@@ -13,4 +13,9 @@ lykn run packages/mdify/mod.lykn input.md -o output.html  # with output file
 
 ~200 lines of Lykn source. Compiles to ~250 lines of clean JavaScript. Runs anywhere Deno runs. No `node_modules`. One config file.
 
-The project exercises: `type` (the IR), `match` (rendering), `func` with typed params (every function), `cell`/`swap!` (parsing state), threading macros (inline rendering), `Result` (CLI args), `async`/`await` (file I/O), regex (inline formatting), and `for-of` iteration through the concept cards of every chapter since Chapter 4.
+The project exercises: a private `Block` family whose qualified constructors
+and patterns stay in `document.lykn`; a CLI-local result family for argument
+parsing; `async`/`await` for file I/O; and a normal string-returning module
+function. The parser's `{block, consumed}` cursor result is a structural
+record. The JavaScript tests call the exported renderer and assert HTML, so
+they never rely on a tag string to establish nominal identity.

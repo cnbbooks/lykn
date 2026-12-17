@@ -5,6 +5,14 @@ Parse Markdown source into a list of `Block` values.
 ### The Main Loop
 
 ```lisp
+(type Block
+  (Heading :number level :string text)
+  (Paragraph :string text)
+  (CodeBlock :string language :string code)
+  (ListBlock :array items)
+  (Blockquote :string text)
+  Empty)
+
 (func parse-markdown
   :args (:string source)
   :returns :array
@@ -43,7 +51,7 @@ count. `multi-swap!` applies clauses from top to bottom.
         (if (line:starts-with "> ")
           (parse-blockquote lines start)
           (if (= (line:trim) "")
-            (obj :block Empty :consumed 1)
+            (obj :block Block:Empty :consumed 1)
             (parse-paragraph lines start)))))))
 ```
 
@@ -58,7 +66,7 @@ The simplest block parser:
   :body
   (bind m (line:match (regex "^(#{1,6}) (.+)$")))
   (bind markers (get m 1))
-  (obj :block (Heading markers:length (get m 2)) :consumed 1))
+  (obj :block (Block:Heading markers:length (get m 2)) :consumed 1))
 ```
 
 Regex captures the `#` characters and the text. The heading level is the length of the capture group.
@@ -80,9 +88,14 @@ Multi-line — scans forward to the closing fence:
     (swap! end (fn (:number n) (+ n 1))))
   (bind code (-> (lines:slice (+ start 1) (express end))
                (:join "\n")))
-  (obj :block (CodeBlock lang code)
+  (obj :block (Block:CodeBlock lang code)
        :consumed (+ (- (express end) start) 1)))
 ```
 
-Each parser takes the lines array and a start index, then returns a `Block` and
-the number of lines consumed.
+The page's parser functions are excerpts from `document.lykn`; the declaration
+is repeated here as a doctest preamble. Include the canonical declaration from
+§2 only once when assembling that module. Helpers return an ordinary envelope
+`{block, consumed}`: the `block` field is a locally owned `Block` value, and
+the envelope itself is structural. The module's `render-markdown` function is
+the only exported result. The list, blockquote, and paragraph helpers are
+omitted here; the heading path is assembled and run in the companion proof.
