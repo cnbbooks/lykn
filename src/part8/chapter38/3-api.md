@@ -4,8 +4,8 @@
 with an `ok` flag. A successful reply carries `value`, and a failure carries
 `error`. `app.lykn` recognizes those shapes with object patterns and keeps a
 fallback for an unexpected reply. The fields carry the contract across the
-module boundary. For a variant family used within one module, see Chapter 10's
-[type declarations](../../part2/chapter10/2-type.md).
+module boundary. For a variant family used within one module, see §10.2,
+“Defining Algebraic Data Types.”
 
 ```lisp
 (bind api-base "http://localhost:8080")
