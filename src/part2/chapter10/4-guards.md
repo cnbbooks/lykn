@@ -1,78 +1,72 @@
 ## Guards: `:when` Clauses
 
-A guard adds a condition to a pattern. If the pattern matches but the guard is
-false, that clause does not run and matching continues with the next clause.
-The imported `@lykn/consl` package is local source; see [its local package
-resolution instructions](https://github.com/lykn-lang/lykn/blob/7fb021a320762b9cfc7059081071ae29d6b7d015/lib/consl/README.md#local-package-resolution).
+A clause guard adds a condition to a pattern. Lykn first matches the pattern
+and binds its variables, then evaluates the expression after `:when`. If the
+guard is false, matching continues with the next clause.
 
-Here, the first `Soup` clause matches the selected lunch, but its guard is
-false. The next `Soup` clause handles that same value:
+Here the first pattern selects an envelope containing a soup. Its guard
+can use the `flavour` bound by the inner pattern.
 
 ```lisp
-(import "@lykn/consl" consl)
-
 (type Lunch
   (Soup :string flavour)
   Salad)
+(type Order (Packed :Lunch lunch))
 
-(bind :Lunch selected-lunch (Soup "tomato"))
-(match selected-lunch
-  ((Soup flavour) :when (= flavour "mushroom") (consl:log "mushroom soup"))
-  ((Soup flavour) (consl:log (template "fallback for " flavour)))
-  (Salad (consl:log "salad")))
+(bind selection (Order:Packed (Lunch:Soup "tomato")))
+(match selection
+  ((Order:Packed (Lunch:Soup flavour)) :when (= flavour "mushroom")
+    (console:log "mushroom soup"))
+  ((Order:Packed (Lunch:Soup flavour))
+    (console:log "soup" flavour))
+  (_ (console:log "another lunch")))
+```
+```text
+soup tomato
 ```
 
-It logs `fallback for tomato`.
+Both patterns select the tomato soup. The first guard tests for mushroom, so
+the second clause handles the order. Each attempted clause matches the
+original subject independently. If a payload property has a getter, a later
+clause can read it again.
 
-The pattern matched in both `Soup` clauses, but only the second clause ran.
-Guards make a clause conditional: matching its pattern is not enough to prove
-that the clause can handle every value of that shape. This is why the first
-clause does not make the later fallback unreachable.
-
-Guards also do not contribute to exhaustiveness. This fully defined match is
-rejected because its only `Filled` clause can fail its guard:
+The native compiler leaves guarded clauses out of its exhaustiveness check.
+This match can fall through when its only `Filling:Filled` clause fails the
+guard.
 
 ```lisp
 (type Filling
   (Filled :number amount)
   Empty)
 
-(bind selected-filling (Filled 5))
-(match selected-filling
-  ((Filled amount) :when (> amount 0) amount)
-  (Empty 0))
+(match (Filling:Filled 5)
+  ((Filling:Filled amount) :when false amount)
+  (Filling:Empty 0))
 ```
 
-`lykn check` and `lykn compile` both report:
+`lykn check` and `lykn compile` report missing coverage for the filled case.
+Add an unguarded `Filling:Filled` clause or a wildcard `_` to cover the
+values the guard may reject.
 
-> error: non-exhaustive match: missing '(Filled _)'
-
-Add an unguarded clause for `Filled` (or a wildcard `_`) to cover the values
-the guard may reject.
-
-An unguarded clause can make a later clause unreachable. This example defines
-both variants, so it is exhaustive. The second `Apple` row has a guard, but an
-earlier unguarded row already covers every `Apple`, so the guarded row is
-genuinely unreachable:
+An unguarded clause can make a later clause unreachable. This match covers both
+cases in the `Fruit` family. The first clause already handles every
+`Fruit:Apple`, so the second clause can never reach its guard.
 
 ```lisp
-(import "@lykn/consl" consl)
-
 (type Fruit
   (Apple :string variety)
   Banana)
 
-(bind selected-fruit (Apple "gala"))
-(match selected-fruit
-  ((Apple variety) (consl:log "first" variety))
-  ((Apple variety) :when (= variety "gala")
-    (consl:log "guarded duplicate" variety))
-  (Banana (consl:log "banana")))
+(match (Fruit:Apple "gala")
+  ((Fruit:Apple variety) (console:log "first" variety))
+  ((Fruit:Apple variety) :when true
+    (console:log "guarded duplicate" variety))
+  (Fruit:Banana (console:log "banana")))
+```
+```text
+first gala
 ```
 
-At compile time `lykn compile` reports `10:3: warning: unreachable match
-clause` on the guarded `Apple` row. At runtime it logs `first gala`.
-
-The first unguarded clause handles the value before matching can reach the
-guarded row. Guards refine when a matching clause runs, but they do not replace
-coverage or make a genuinely subsumed clause reachable.
+`lykn compile` reports `warning: unreachable match clause` on the guarded
+`Fruit:Apple` row. For exhaustive coverage, provide a clause that can
+handle each case without depending on a guard.

@@ -1,37 +1,72 @@
-## `match`: Structural Pattern Matching
+## `match`: Pattern Matching
 
-`match` evaluates a subject and tries its clauses in order. A pattern can
-compare a literal, test a constructor tag, or bind a value for the clause body.
-For example, a local algebraic data type can describe a value that is either
-filled with an amount or empty:
+`match` evaluates its subject once and tries its clauses in order. A pattern can
+compare a literal, select a case of an algebraic data type, inspect object
+properties, or bind a value for the clause body.
+
+### Qualified case patterns
+
+Use the type namespace and the case name to say which family you mean.
+`(Reading:Count value)` takes a `Count` from the `Reading` family and binds
+its payload as `value`. Write a zero-field case such as `Reading:Missing`
+on its own. Its pattern binds no payload.
 
 ```lisp
-(import "@lykn/consl" consl)
+(type Reading Missing (Count :number value))
 
-(type Shape (Filled :number amount) Empty)
-
-(match (Filled 7)
-  ((Filled amount) (consl:log "filled" amount))
-  (Empty (consl:log "empty")))
+(match (Reading:Count 7)
+  ((Reading:Count value) (console:log "count" value))
+  (Reading:Missing (console:log "missing")))
+```
+```text
+count 7
 ```
 
-Output:
+The subject is a direct call to a local constructor. The native compiler can
+establish that it belongs to `Reading` and check that the two unguarded arms
+cover that family. Every qualified pattern names a declared case. A fielded
+pattern must provide a subpattern for each field in declaration order.
 
-> filled 7
+A qualified pattern checks the family as well as the case. Two namespaces can
+use the same case name, and a JavaScript object can have the same properties.
+Those possibilities matter when you match an input from outside your code.
 
-The subject here is a fresh call to the local, fielded constructor `Filled`.
-The native compiler can connect that producer to `Shape` and check the complete
-local case family. The unguarded `(Filled amount)` arm covers the payload case;
-`Empty` is a zero-field constructor and is written without a payload. Coverage
-comes from the subject's established owner and its declared cases, not merely
-from names that happen to appear in the arms.
+An immutable alias keeps the same family. After `(bind reading Reading)`,
+`(reading:Count value)` matches the same case. Each attempted qualified
+pattern reads its namespace binding before it checks the subject. Initialise
+an alias before calling code that matches through it.
 
-In this repository, `project.json` maps `@lykn/consl` to the generated package
-under `target/lykn/build/consl/`; run `lykn build` before running the module.
-For a separate consumer, follow the pinned [local package resolution
-instructions](https://github.com/lykn-lang/lykn/blob/e4d431b7612c785ee624df5e69434d41926de7db/lib/consl/README.md#local-package-resolution)
-to stage the package with `lykn dist`, copy it locally, and add the consumer's
-import mapping.
+```lisp
+(type Reading Missing (Count :number value))
+(type Inventory (Count :number value))
+
+(func describe :args (:any input) :returns :string
+  :body
+  (match input
+    ((Reading:Count value) (template "reading " value))
+    (Reading:Missing "missing")
+    (_ "unrecognised input")))
+
+(console:log (describe (Reading:Count 7)))
+(console:log (describe Reading:Missing))
+(console:log (describe (Inventory:Count 4)))
+(console:log (describe (obj :tag "Count" :value 7)))
+```
+```text
+reading 7
+missing
+unrecognised input
+unrecognised input
+```
+
+The first two inputs come from `Reading`. The inventory value and the plain
+object both reach the wildcard. In a match with qualified root patterns, keep
+those roots in the same family. Choose a wildcard for the other possible
+values of an open subject.
+
+To handle just one case, use the same pattern in `if-let` or `when-let`.
+For example, `(if-let ((Reading:Count value) input) value 0)` returns the
+count from a matching reading and returns zero otherwise.
 
 ### Structural object patterns
 
@@ -58,10 +93,12 @@ otherwise established.
 
 ### Nested patterns
 
-Patterns may be nested, for example `(Ok (Some value))`. That syntax tests both
-constructor levels at runtime. It does not by itself prove that the compiler
-has an exhaustive description of every nested payload family. When the nested
-value can vary, include an explicit fallback for cases you do not handle.
+Suppose a local `Envelope` declares a case `Wrapped` whose payload has type
+`Reading`. The pattern `(Envelope:Wrapped (Reading:Count value))` selects the
+outer case, reads its payload, then tests the inner family and case before
+binding `value`. Use `Reading` for the inner qualified pattern because the
+field declaration identifies that family. Keep a fallback when there are
+nested combinations you do not handle.
 
 ### The wildcard `_`
 
@@ -73,6 +110,6 @@ visible in the source instead of relying on that final throw.
 
 ### No pattern-matching runtime
 
-The compiler emits ordinary tag/property checks and branches. There is no
-pattern-matching runtime library or dispatch table; the generated JavaScript is
-an implementation detail of the source program.
+The compiler emits ordinary branches and property checks, including the family
+identity check for a qualified case. That check still runs in a build with
+stripped assertions. No pattern-matching library is needed.
