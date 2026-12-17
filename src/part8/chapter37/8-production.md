@@ -6,6 +6,14 @@
 
 **Compiled binary**: `deno compile --allow-net --unstable-kv --output shortn dist/shortn.js` produces a single executable with Deno embedded. No Deno installation required on the target.
 
+Native npm addons need separate deployment assessment. Check the target
+platform's selected binary, its layout and permissions, and the application's
+database storage and backup requirements. Deno's read/write scopes do not
+sandbox native system calls after a library is trusted. The
+[local Turso example](../../part6/chapter30/4-lykn-cli.md#native-npm-addons-with-lykn-add)
+shows scoped loading and a read-only verifier. It does not establish serverless
+or compiled-binary portability.
+
 ### What's Missing
 
 - No authentication (anyone can shorten any URL)
