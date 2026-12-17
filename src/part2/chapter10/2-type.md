@@ -96,3 +96,54 @@ check in a checked build. If you save this as `reading.lykn` and compile it
 with `lykn compile --strip-assertions reading.lykn -o reading.js`, then run
 `lykn run reading.js`. The example prints `twelve`. Stripping removes the
 runtime check and leaves the constructor's data representation in place.
+
+### Checking a named annotation
+
+For a local type that uses qualified cases, a named annotation checks the
+family of a value at a binding, a function boundary, or a constructor field.
+In this example, `:reading` refers to the same family as `:Reading` because
+`reading` is an immutable alias of the namespace.
+
+```lisp
+(type Reading Missing (Count :number value))
+(type Inventory (Count :number value))
+(bind reading Reading)
+
+(func describe :args (:reading item) :returns :string
+  :body
+  (match item
+    ((Reading:Count value) (template "reading " value))
+    (Reading:Missing "missing")
+    (_ "outside Reading")))
+
+(bind sample (Reading:Count 12))
+(console:log (describe sample))
+
+(try
+  (console:log (describe (Inventory:Count 12)))
+  (catch error (console:log "foreign count" error:name)))
+
+(set! sample:value "twelve")
+(try
+  (console:log (describe sample))
+  (catch error (console:log "changed count" error:name)))
+```
+```text
+reading 12
+foreign count TypeError
+changed count TypeError
+```
+
+The argument check first confirms that the value belongs to `Reading` and
+has a declared case. It then checks the immediate fields of that case.
+The inventory count and the reading share the visible tag `Count`.
+The inventory count carries the `Inventory` family's identity. The changed
+sample still belongs to `Reading`, and its `value` field now fails the
+numeric check. These checks are shallow. An immediate field annotated with
+another qualified ADT is checked for its family and case.
+
+Save this example as `named-reading.lykn` to try both modes. Compile with
+`lykn compile --strip-assertions named-reading.lykn -o named-reading.js`
+and run `lykn run named-reading.js`. The output becomes `reading 12`,
+`outside Reading`, and `reading twelve`. Stripping assertions leaves the
+qualified match in place, so the inventory count still takes the fallback.
