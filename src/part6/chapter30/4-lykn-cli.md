@@ -821,7 +821,7 @@ files, with the database while inspecting it. This example establishes the
 measured local setup, with a warm cache, and makes no portability or production
 backup guarantee.
 
-### Inspecting npm dependency metadata
+## Inspecting npm dependency metadata
 
 A member can use any source alias for a registry package. Its own
 `deno.json` imports supply the npm dependencies in the staged
@@ -885,8 +885,17 @@ Use a fresh destination for the copy. Inspect
 `1.9.0`. The run uses the consumer's configuration and needs a warm Deno
 cache containing that version. A missing cached dependency fails with
 `--cached-only`. This example exercises the root export of astring on the
-local Deno setup. Other subpaths require actual package exports. No registry
-publication or npm package installation is part of the example.
+local Deno setup. Other subpaths require actual package exports. With
+`nodeModulesDir` set to `auto`, Deno prepares the cached package in the
+consumer's `node_modules` directory and may report its initialization.
+The example runs no separate npm command and publishes nothing.
+
+The source alias and runtime resolution are separate concerns. An ordinary
+staged `deno.json` does not carry the member's arbitrary import aliases.
+The example uses `astring` as both the source alias and registry name, so
+the generated package dependency supplies the runtime name. A custom alias
+can produce correct npm metadata while failing to resolve in the staged
+program. The generated dependency alone does not establish that mapping.
 
 Root development imports remain in `project.json`; they are not
 automatically copied to a member's npm metadata. A failed `lykn dist`

@@ -67,7 +67,7 @@ Registry preparation can create `node_modules` when the configuration calls for
 it. Write `.lykn`, run with `lykn run`, test with `lykn test`, build with
 `lykn build`, and stage with `lykn dist`.
 
-### Member imports and staged npm metadata
+## Member imports and staged npm metadata
 
 The alias used in source can differ from the registry name. For example,
 a member's `deno.json` can map `generator` to `npm:astring@1.9.0` and
@@ -77,11 +77,15 @@ Different literal versions for the same package fail staging. Root
 development imports stay in `project.json`; declare a dependency in the
 member when its generated npm metadata needs it.
 
-The [CLI lesson](4-lykn-cli.html) shows the complete producer and relocated
-consumer example under Inspecting npm dependency metadata.
+The [CLI lesson](4-lykn-cli.html) shows a complete producer and relocated
+consumer using the registry name as its source alias under Inspecting npm
+dependency metadata.
 
-With the `generator` alias in the member's imports, source uses that
-alias. The CLI lesson shows how to stage and run the complete example.
+The following source uses the member's `generator` alias. The fence checks
+compilation. Ordinary staging does not carry that alias into the generated
+`deno.json`, so the relocated program cannot resolve it from npm dependency
+metadata alone. Use the canonical `astring` import in the CLI lesson for
+the runnable staged example.
 
 ```lisp
 (import "generator" (generate))
