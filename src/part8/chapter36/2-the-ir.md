@@ -18,6 +18,12 @@ This declaration is the module's single type definition. The parser and
 renderer pages repeat it only as a preamble so their separate documentation
 fences compile; copy it once when assembling the source file.
 
-This is the `type`-driven design from Chapter 10. A match on a fresh local `Block` value can be checked against its declared family. Add a `Table` variant later and the local renderer's proved match must account for it. This guarantee is lexical: a plain object with a `tag` property is not thereby a `Block` value.
+This is the `type`-driven design from Chapter 10. The renderer in §4 accepts
+an open `:any` value and keeps a runtime fallback, so adding `Table` does not
+make that match a proved closed-family check. Add a `Block:Table` arm there to
+render the new case. A separate match on a fresh local `Block` constructor
+subject can receive a native missing-case diagnostic when an arm is omitted.
+This guarantee is lexical: a plain object with a `tag` property is not thereby
+a `Block` value.
 
 This is why Lykn has `type` and `match`. A real program has data with known shapes. Making those shapes explicit lets the compiler help.
