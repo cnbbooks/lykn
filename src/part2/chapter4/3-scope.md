@@ -1,6 +1,6 @@
 ## Lexical Scope
 
-`bind` names values in the surrounding scope. Surface `let` gives related names a smaller lexical scope: its bindings are visible in its body and nowhere after it. Both compile to immutable bindings. Their visibility follows where they appear in the source, not when or how the code executes.
+`bind` names values in the surrounding scope. One `bind` introduces one name; a grouped `bind` introduces several names there in sequence. Surface `let` gives related names a smaller lexical scope: its bindings are visible in its body and nowhere after it. All three choices create immutable bindings. Their visibility follows where they appear in the source, not when or how the code executes. Choose a surrounding binding when later sibling forms need the name; choose `let` when the names are only inputs to one body result.
 
 ### Block Scope
 
@@ -36,7 +36,7 @@ This is exactly how `const` works in JavaScript. No surprises, no special Lykn b
 
 ### Lexical Scope
 
-Inner scopes can see outer bindings. Outer scopes cannot see inner bindings. A `let` initializer sees the enclosing scope and earlier bindings in its own list; its current name becomes visible after that initializer. This is lexical scoping, and it's the same in Lykn, JavaScript, Scheme, and virtually every modern language.
+Inner scopes can see outer bindings. Outer scopes cannot see inner bindings. Initializers in a grouped `bind` or a `let` run from left to right: each can see the enclosing scope and names introduced by earlier pairs, but not a later name. The current name becomes visible after its initializer, so it cannot refer to itself there. If an outer binding has the same name, that outer name remains visible in the initializer. A grouped `bind` leaves each introduced name available to following sibling forms; a `let` confines its names to its body. This is lexical scoping, and it's the same in Lykn, JavaScript, Scheme, and virtually every modern language.
 
 ```lisp
 (import "@lykn/consl" consl)
