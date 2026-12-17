@@ -79,14 +79,13 @@ their generated metadata. A member's exact alias key wins before dependency
 identities are normalized. Root local mappings do not create npm dependencies.
 
 The [CLI lesson](4-lykn-cli.html) shows a complete producer and relocated
-consumer using the registry name as its source alias under Inspecting npm
+consumer using `generator` as the source alias under Inspecting npm
 dependency metadata.
 
 The following source uses the member's `generator` alias. The fence checks
-compilation. Ordinary staging does not carry that alias into the generated
-`deno.json`, so the relocated program cannot resolve it from npm dependency
-metadata alone. Use the canonical `astring` import in the CLI lesson for
-the runnable staged example.
+compilation. The generated member config carries that alias, so the
+relocated program can resolve it. The npm dependency metadata records the
+registry identity separately.
 
 For a whole ordinary workspace, raw root runtime imports are written to the
 generated root config, with local targets mapped to their owning staged
@@ -94,13 +93,14 @@ outputs. Explicit `nodeModulesDir` policy travels with that config. The
 development overlay and unrelated root settings do not travel. Keep the
 entire staged workspace together when running the
 [Portable workspace staging](../chapter31/5-deployment.html) example.
-Member-local aliases still have the limitation described above.
-
-An exact shared external alias can override the root target in the
-member's generated `deno.json`. Both targets must be npm, JSR or HTTP(S)
-targets. Other overlapping root and member keys, including prefix
-overlaps, fail before staging with the owning config paths and targets.
-Member-only aliases still do not travel into the generated config.
+Each member's raw imports travel to its generated `deno.json` at the
+member's base. A local target must resolve to a live output owned by that
+member. A `.lykn` or `.lyk` target becomes its `.js` output, and an
+owned `.js` spelling can refer to source before the build exists.
+Deno resolves exact and prefix mappings at the member and root bases.
+Legacy rewritten root prefixes receive matching member aliases for
+the emitted spelling. Conflicting explicit and generated aliases fail
+staging, as do missing, escaping, symlinked or nested-owner targets.
 
 ```lisp
 (import "generator" (generate))

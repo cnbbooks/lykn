@@ -30,3 +30,27 @@ Named exports enable tree-shaking and make imports self-documenting. Default exp
 ### Keep Import Lists Explicit
 
 Even though it's more typing, `(import "./utils.js" (add subtract multiply))` tells you exactly what a module depends on. Lykn enforces this by banning namespace imports. The explicitness isn't a cost — it's the documentation.
+
+### Local aliases belong to a package
+
+For a helper used only inside one workspace member, put its mapping in
+that member's `deno.json`. For example, a member can declare
+`"imports": {"helper": "./answer.lykn"}`. Save this as `answer.lykn`
+beside that config.
+
+```lisp
+(bind answer 42)
+(exports answer)
+```
+
+Its `mod.lykn` can import the binding explicitly.
+
+```lisp
+(import "helper" (answer))
+(if (not (= answer 42)) (throw (new Error "Expected 42")))
+```
+
+When you stage the workspace, the member's generated config maps
+`helper` to `./answer.js`. A root mapping is appropriate for an edge
+between members. See [Portable workspace staging](../../part6/chapter31/5-deployment.html)
+for a complete layout and relocation commands.

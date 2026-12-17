@@ -130,12 +130,13 @@ An absent or null policy leaves Deno's default in effect. Deno also accepts
 the legacy boolean forms with a deprecation warning. Native library loading
 still requires the scoped permissions described in the native addon recipe.
 
-An exact shared external alias can be overridden in a member's generated
-config when both targets are npm, JSR or HTTP(S). Other overlapping root
-and member aliases fail staging before output is cleared, including
-unresolved prefix overlaps. Existing mapped build paths and their
-ancestors must be free of symlinks. Member-only runtime aliases retain
-the limitation described under Inspecting npm dependency metadata.
+Each runtime or tooling member's raw imports are written at its own
+generated `deno.json` base. Local targets must resolve to live outputs
+owned by that member. Deno applies exact and prefix mappings at the
+member and root bases. Legacy rewritten root prefixes also receive
+matching member aliases for the emitted spelling. Incompatible explicit
+and generated aliases fail before staging. Existing mapped build paths
+and their ancestors must be free of symlinks, including dangling links.
 
 ### `lykn add` — Add a library
 
@@ -852,11 +853,11 @@ name and version. Different literal versions for the same package fail
 staging. Version text is preserved, including spaces inside a range.
 Lykn does not resolve the range or check the package's exports here.
 
-Try a small producer and a separate consumer. Create sibling directories
-`producer` and `consumer`. In `producer/project.json` put
+Try a small producer and a separate consumer. Create a directory
+`producer`. In `producer/project.json` put
 
 ```json
-{"workspace":["./packages/npm-check"],"imports":{}}
+{"workspace":["./packages/npm-check"],"imports":{},"nodeModulesDir":"auto"}
 ```
 
 In `producer/packages/npm-check/deno.json` put
@@ -868,8 +869,8 @@ In `producer/packages/npm-check/deno.json` put
   "exports": "./mod.js",
   "lykn": {"kind": "runtime"},
   "imports": {
-    "astring": "npm:astring@1.9.0",
-    "astring/": "npm:astring@1.9.0/"
+    "generator": "npm:astring@1.9.0",
+    "generator/": "npm:astring@1.9.0/"
   }
 }
 ```
@@ -878,32 +879,24 @@ Save this as `producer/packages/npm-check/mod.lykn`. It checks the
 generated code, so a missing or incorrect dependency fails the run.
 
 ```lisp
-(import "astring" (generate))
+(import "generator" (generate))
 (bind result (generate (obj :type "Literal" :value 42)))
 (if (!= result "42") (throw (new Error "Expected astring to generate 42")))
-```
-
-In `consumer/project.json` put the following. The consumer has no
-import-map entry for astring. Its workspace contains the complete staged
-package, including its generated metadata.
-
-```json
-{"workspace":["./payload/npm-check"],"imports":{},"nodeModulesDir":"auto"}
 ```
 
 From the producer directory run
 
 ```sh
 lykn dist
-mkdir -p ../consumer/payload
-cp -R target/lykn/dist/npm-check ../consumer/payload/npm-check
+cp -R target/lykn/dist ../consumer
 cd ../consumer
-lykn run --no-prompt --cached-only payload/npm-check/mod.js
+lykn run --no-prompt --cached-only npm-check/mod.js
 ```
 
 Use a fresh destination for the copy. Inspect
-`payload/npm-check/package.json` for the single `astring` dependency at
-`1.9.0`. The run uses the consumer's configuration and needs a warm Deno
+`npm-check/package.json` for the single `astring` dependency at
+`1.9.0` and `npm-check/deno.json` for the `generator` mapping.
+The run uses the staged workspace configuration and needs a warm Deno
 cache containing that version. A missing cached dependency fails with
 `--cached-only`. This example exercises the root export of astring on the
 local Deno setup. Other subpaths require actual package exports. With
@@ -911,12 +904,10 @@ local Deno setup. Other subpaths require actual package exports. With
 consumer's `node_modules` directory and may report its initialization.
 The example runs no separate npm command and publishes nothing.
 
-The source alias and runtime resolution are separate concerns. An ordinary
-staged `deno.json` does not carry the member's arbitrary import aliases.
-The example uses `astring` as both the source alias and registry name, so
-the generated package dependency supplies the runtime name. A custom alias
-can produce correct npm metadata while failing to resolve in the staged
-program. The generated dependency alone does not establish that mapping.
+The member's generated config retains the source alias `generator`.
+Its npm metadata records the registry identity `astring` and version.
+The staged program resolves through the member mapping, without an
+import-map entry supplied by the consumer.
 
 For ordinary runtime and tooling packages, root external npm defaults also
 contribute to generated npm metadata. An exact member alias key takes

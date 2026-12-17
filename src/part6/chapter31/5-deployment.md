@@ -42,9 +42,9 @@ All three deployment targets share the same upstream pipeline: check, compile, l
 
 ## Portable workspace staging
 
-An ordinary staged workspace can carry root runtime mappings alongside
-its packages. This small example uses a local prefix and an exact source
-target. Create a fresh directory and its producer layout.
+An ordinary staged workspace can carry root and member runtime mappings
+alongside its packages. This example uses a member-local helper and a
+cross-member root target. Create a fresh directory and its producer layout.
 
 ```sh
 mkdir portable-demo
@@ -69,7 +69,8 @@ Save these two package descriptions as `producer/packages/app/deno.json`
 and `producer/lib/math/deno.json` respectively.
 
 ```json
-{"name":"@example/app","version":"1.0.0","exports":"./main.js"}
+{"name":"@example/app","version":"1.0.0","exports":"./main.js",
+ "imports":{"local/part.js":"./part.lykn"}}
 ```
 
 ```json
@@ -111,13 +112,11 @@ lykn run --no-prompt --cached-only app/main.js
 
 Expect `PASS portable workspace 42`. The staged root maps `answer` to
 `./math/answer.js`. The legacy rewrite of `local/part.js` uses
-`@lykn/local/part.js`, which the root config maps to the same staged
-app directory. Copying one package alone would lose these root mappings.
-Member-local aliases have a separate staging limitation described in
-[Member imports and staged npm metadata](../chapter30/5-project-structure.html).
-An exact shared external alias can override the root in its member.
-Other overlapping root and member aliases fail staging, including
-unresolved prefix overlaps. Mapped build paths must be free of symlinks.
+`@lykn/local/part.js`. The member's generated config maps that spelling
+to `./part.js`, alongside its original local alias. Copying one package
+alone would lose the root mappings. See
+[Member imports and staged npm metadata](../chapter30/5-project-structure.html)
+for member bases and precedence. Mapped build paths must be free of symlinks.
 For native addons, follow the [native addon recipe](../chapter30/4-lykn-cli.html)
 for the selected platform library and scoped permissions. Deno may prepare
 cached dependencies in `node_modules` when the policy requires it.
