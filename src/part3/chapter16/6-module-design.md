@@ -54,3 +54,22 @@ When you stage the workspace, the member's generated config maps
 `helper` to `./answer.js`. A root mapping is appropriate for an edge
 between members. See [Portable workspace staging](../../part6/chapter31/5-deployment.html)
 for a complete layout and relocation commands.
+
+### Module names and package paths
+
+`(exports answer)` makes a binding available from a module. A package's
+`deno.json` separately chooses which module paths callers can import by
+package name. For example, a package can declare
+
+```json
+{"name":"@example/answers","version":"1.0.0",
+ "exports":{".":"./entry.lykn","./helper":"./nested/helper.lyk"}}
+```
+
+Here `@example/answers` selects the entry and `@example/answers/helper`
+selects the helper. A private module can still be imported relatively inside
+the package. Its JavaScript can travel with the package while the package's
+public paths prevent consumers from importing it by package subpath.
+`lykn dist` maps the declared source paths to their JavaScript outputs.
+See [Deployment patterns](../../part6/chapter31/5-deployment.html) under
+Local package payloads for a complete producer and consumer.

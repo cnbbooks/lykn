@@ -116,6 +116,21 @@ lykn publish --jsr
 
 `lykn dist` stages publishable packages under `target/lykn/dist/<pkg>/` with generated metadata. `lykn publish` runs the staging step first unless `--no-build` is passed, and it refuses dirty working trees unless `--allow-dirty` is explicit.
 
+For runtime and tooling packages, `lykn dist` maps declared public source
+paths to emitted JavaScript in both metadata files. The npm `exports` map
+contains the declared keys, and `main` names the `.` target when one exists.
+A helper-only or empty map has no `main`. Omitted or null exports retain the
+legacy npm `mod.js` entry only when a current owned output exists; otherwise
+the npm map is empty. Deno retains null in this case. Macro modules keep their
+generated `VERSION` stub and their separate source-copy behavior.
+
+The generated `files` array lists eligible staged files by relative path,
+including private JavaScript and declared plugin assets where applicable.
+Package exports govern public imports independently of that list. Inspect
+both fields when checking a local payload. See [Local package payloads](../chapter31/5-deployment.html)
+for a dependency-free consumer exercise. This local check does not establish
+registry publication or npm packing behavior.
+
 For an ordinary whole workspace, the generated root `project.json` carries
 runtime defaults from the raw root config. External npm, JSR and HTTP(S)
 targets retain their spelling. Registered local targets are mapped to their
