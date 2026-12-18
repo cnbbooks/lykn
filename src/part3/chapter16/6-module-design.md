@@ -30,7 +30,7 @@ Named exports enable tree-shaking and make imports self-documenting. Default exp
 ### Export an ADT by its owner
 
 When the cases form one public type, export the type declaration explicitly.
-Save this producer as `outcome.lykn`:
+Save this producer as `outcome.lykn`.
 
 ```lisp
 (type Outcome
@@ -43,11 +43,10 @@ Save this producer as `outcome.lykn`:
 The type request publishes the `Outcome` namespace and its cases. Call the
 fielded case as `Outcome:Accepted` in Lykn. The zero-field case is a value,
 `Outcome:Rejected`. A JavaScript or TypeScript module reads those same values
-as `Outcome.Accepted(3)` and `Outcome.Rejected`. The generated case values
-belong to this `Outcome` declaration, so a plain object with the same `tag`
-and fields does not have the same nominal identity.
+as `Outcome.Accepted(3)` and `Outcome.Rejected`. Each case carries the identity of this `Outcome` declaration. An object
+literal with matching data is still a structural value.
 
-Compile the producer, then save this consumer beside it as `consumer.ts`:
+Compile the producer, then save the consumer beside it as `consumer.ts`.
 
 ```sh
 lykn compile outcome.lykn -o outcome.js
@@ -69,16 +68,13 @@ For this direct-file check, the `@deno-types` hint tells Deno to read the
 compiler's adjacent declaration for `outcome.js`. An installed package
 consumer resolves its shipped declaration through the package metadata
 without this hint. The declaration lets `Outcome` name both the TypeScript
-union and the runtime namespace. The case tag is readonly; the `count`
-payload can be updated. A case from another owner remains a different type
+union and the runtime namespace. The case tag is readonly. The numeric `count` payload is writable. A case from another owner remains a different type
 even if its tag and payload look identical.
 
-This explicit owner export is distinct from the legacy flat form
-`(exports Accepted Rejected)`, which exports individual case bindings. Inline
-`(export (type ...))` remains a compatibility form. Use the explicit request
-for a new producer whose public API is the whole ADT. The local type request
-describes this module's declaration. It does not make imported Lykn types
-available to another module's Lykn compiler pass.
+Legacy modules using `(exports Accepted Rejected)` still export individual
+case bindings. Inline `(export (type ...))` remains a compatibility form. Use
+the explicit request for a new producer whose public API is the whole ADT.
+Lykn resolves the type request against the declaration in the same module.
 
 ### Keep Import Lists Explicit
 

@@ -142,13 +142,13 @@ exports an ADT with `(exports (type Outcome))`, the compiler emits
 `outcome.js` and its matching `outcome.d.ts`. `lykn dist`
 stages that pair for a declared package entry or subpath, and the generated
 literal `files` list includes both files. A JavaScript consumer loads the
-same `Outcome` namespace shown in the Module Design example; TypeScript also
+same `Outcome` namespace shown in the Module Design example. TypeScript
 loads the adjacent declaration and can use `Outcome` as both a type and a
 runtime value. This applies separately to the root entry and each declared
 subpath. Genuine JavaScript-only files keep their inference stubs.
 
 For example, expose the Outcome producer from the Module Design lesson at
-the package root and save this second producer as `audit.lykn`:
+the package root and save this second producer as `audit.lykn`.
 
 ```lisp
 (type Audit
@@ -157,7 +157,8 @@ the package root and save this second producer as `audit.lykn`:
 (exports (type Audit))
 ```
 
-Give the package these public source paths in its `deno.json`:
+Put both producers in `packages/outcomes` inside a Lykn workspace. Declare
+the public source paths in `packages/outcomes/deno.json`.
 
 ```json
 {
@@ -170,8 +171,7 @@ Give the package these public source paths in its `deno.json`:
 }
 ```
 
-After `lykn build` and `lykn dist`, a consumer imports the root and subpath
-as follows:
+After `lykn build` and `lykn dist`, a consumer can import the root and subpath.
 
 ```ts
 import { Outcome } from "@example/outcomes";
@@ -183,10 +183,9 @@ console.log(reply.tag, event.tag);
 ```
 
 The generated package manifests map these specifiers to the declared root
-and subpath JavaScript outputs; the matching `.d.ts` files beside those
-outputs supply their types. Each ADT is declared and explicitly exported in
-its own source module. This package-level TypeScript surface does not imply
-that one Lykn compilation can infer an imported module's ADT owner.
+and subpath JavaScript outputs. The adjacent `.d.ts` files supply their types.
+Each explicit type export resolves the local declaration in its source
+module.
 
 For an ordinary whole workspace, the generated root `project.json` carries
 runtime defaults from the raw root config. External npm, JSR and HTTP(S)
