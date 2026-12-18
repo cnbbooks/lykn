@@ -79,7 +79,7 @@ is an application in your program. The compiler emits JavaScript to initialize
 the declared owner and its cases. That compiler-generated setup is distinct
 from the calls and effects you write around it.
 
-Save this producer as `producer.lykn`:
+In a Lykn project directory, save this producer as `producer.lykn`:
 
 ```lisp
 (type Spare UniqueUnusedCase)
@@ -96,8 +96,8 @@ Save this producer as `producer.lykn`:
 
 The case application constructs a value, but nothing uses that value. Its
 argument still runs. So does the producer's module initialization when another
-module imports it. Save this consumer beside the producer as
-`consumer.lykn`:
+module imports it. Save this consumer beside the producer in the same project
+as `consumer.lykn`:
 
 ```lisp
 (import "./producer.js" (ready))
