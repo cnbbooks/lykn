@@ -45,10 +45,12 @@ Transform the analyzed surface AST into kernel forms.
 - `func` becomes functions with type checks, contracts, and dispatch chains.
 - `bind` becomes a `const`, with a type check when annotated.
 - `fn` becomes an arrow function with its applicable checks.
-- `type` becomes an owner token, a namespace, and its case values or
-  constructor functions. These declarations initialize the module; an
-  application such as `(Outcome:Accepted (announce))` becomes an ordinary
-  call in the emitted JavaScript.
+- An activated nominal `type`—requested by `(exports (type Name))` or used
+  through qualified ADT forms—becomes an owner token, a namespace, and its
+  case values or constructor functions. Legacy flat cases keep their existing
+  emission. The nominal declaration initializes the module; an application
+  such as `(Outcome:Accepted (announce))` becomes an ordinary call in the
+  emitted JavaScript.
 - `match` becomes branches, using an IIFE in value position.
 - `cell` becomes an object, and threading forms become nested calls or IIFEs.
 - `--strip-assertions` removes runtime type checks and contracts; it does not
