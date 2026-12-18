@@ -28,17 +28,17 @@ The reader will build this in Ch 37 — a URL shortener called `shortn`. The dep
 
 ### Browser App
 
-Static files. Copy them to a web server or CDN.
+For the complete Chapter 38 deployment example, compile the three files
+and copy the HTML as shown in Building for Deployment. From the producer
+directory, copy the whole site to the separate consumer.
 
 ```bash
-mkdir -p target/site/dist
-cp index.html target/site/index.html
-cp target/lykn/build/browser-app/mod.js target/site/dist/app.js
+mkdir -p ../consumer/target/site
+cp -R target/site/. ../consumer/target/site/
 ```
 
-This example assumes the entry module has already been built and its imports
-match the site layout. Copy all required modules with their relative paths
-preserved. See [Building for Deployment](../../part8/chapter38/6-deploy.html)
+The copied tree preserves the HTML, relative module imports and accompanying
+declarations. See [Building for Deployment](../../part8/chapter38/6-deploy.html)
 for the explicit file compilation and separate consumer recipe in Chapter 38.
 Workspace staging carries runtime configuration and serves a different purpose
 from copying a browser's static assets.
