@@ -75,6 +75,10 @@ lykn compile packages/my-app/mod.lykn --kernel-json
 ```
 
 Use `lykn compile` for inspection and one-off outputs. Use `lykn build` for normal workspace builds.
+The file compiler preserves import specifiers and does not copy static assets.
+For explicit browser `.js` imports, compile each source to its matching
+destination and copy the HTML separately. The complete layout and consumer
+controls appear in [Building for Deployment](../../part8/chapter38/6-deploy.html).
 
 Compilation also prints warnings to standard error. Save this example as
 `example.lykn`.

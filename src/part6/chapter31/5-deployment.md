@@ -31,10 +31,17 @@ The reader will build this in Ch 37 — a URL shortener called `shortn`. The dep
 Static files. Copy them to a web server or CDN.
 
 ```bash
-cp index.html target/lykn/build/browser-app/mod.js /var/www/html/app.js
+mkdir -p target/site/dist
+cp index.html target/site/index.html
+cp target/lykn/build/browser-app/mod.js target/site/dist/app.js
 ```
 
-The reader will build this in Ch 38 — a browser UI for the `shortn` server. The deployment is a file copy. The compiled JavaScript runs in any modern browser with no build step beyond what `lykn compile` already did.
+This example assumes the entry module has already been built and its imports
+match the site layout. Copy all required modules with their relative paths
+preserved. See [Building for Deployment](../../part8/chapter38/6-deploy.html)
+for the explicit file compilation and separate consumer recipe in Chapter 38.
+Workspace staging carries runtime configuration and serves a different purpose
+from copying a browser's static assets.
 
 ### The Pattern
 
