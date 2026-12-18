@@ -5,20 +5,20 @@ Each endpoint is an async function that returns a `Response`.
 ### JSON Response Helper
 
 ```lisp
-(bind cors-headers (obj
-  :access-control-allow-origin "*"
-  :access-control-allow-methods "GET, POST, OPTIONS"
-  :access-control-allow-headers "Content-Type"))
-
 (func json-response
   :args (:any data :number status)
-  :returns :any
+  :returns :object
   :body
-  (bind headers (new Headers))
-  (headers:set "Content-Type" "application/json")
-  (headers:set "Access-Control-Allow-Origin" "*")
+  (bind headers (new Headers #a(
+    #a("Content-Type" "application/json")
+    #a("Access-Control-Allow-Origin" "*")
+    #a("Access-Control-Allow-Methods" "GET, POST, OPTIONS")
+    #a("Access-Control-Allow-Headers" "Content-Type"))))
   (new Response (JSON:stringify data) (obj :status status :headers headers)))
 ```
+
+The string pairs preserve the HTTP header names. The response carries the
+given status and JSON body along with these headers.
 
 ### Shorten Handler
 
