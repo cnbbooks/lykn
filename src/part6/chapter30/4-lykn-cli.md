@@ -385,8 +385,9 @@ The child keeps the `testing` and `testing/` imports pinned to
 checks. A dependency-loading failure before those names appear calls for
 checking access and resolution. Review and commit the child's actual
 `deno.lock` after resolving dependencies. The testing macros emit Deno tests
-and an assert import, while macro acquisition and compilation use the
-compiler's separate frozen lock. See [Running Tests](../chapter29/7-running-tests.html)
+and an assert import. The test compiler's evaluator uses its own configuration
+and frozen lock. Macro acquisition separately resolves and caches source and
+may need registry access. See [Running Tests](../chapter29/7-running-tests.html)
 for the complete starter test and warm runtime replay.
 
 `mod.lykn` is the pure library surface. Its typed `greet` function returns a
