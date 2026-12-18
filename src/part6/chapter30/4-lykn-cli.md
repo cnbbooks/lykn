@@ -147,16 +147,6 @@ loads the adjacent declaration and can use `Outcome` as both a type and a
 runtime value. This applies separately to the root entry and each declared
 subpath. Genuine JavaScript-only files keep their inference stubs.
 
-For example, expose the Outcome producer from the Module Design lesson at
-the package root and save this second producer as `audit.lykn`.
-
-```lisp
-(type Audit
-  (Recorded :string message))
-
-(exports (type Audit))
-```
-
 Put both producers in `packages/outcomes` inside a Lykn workspace. Declare
 the public source paths in `packages/outcomes/deno.json`.
 
@@ -169,6 +159,16 @@ the public source paths in `packages/outcomes/deno.json`.
     "./audit": "./audit.lykn"
   }
 }
+```
+
+For example, expose the Outcome producer from the Module Design lesson at
+the package root and save this second producer as `audit.lykn`.
+
+```lisp
+(type Audit
+  (Recorded :string message))
+
+(exports (type Audit))
 ```
 
 After `lykn build` and `lykn dist`, a consumer can import the root and subpath.
