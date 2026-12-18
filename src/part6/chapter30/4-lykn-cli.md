@@ -137,6 +137,34 @@ registry publication or npm packing behavior.
 Each `files` entry must be a clean UTF-8 relative path. Paths containing
 `* ? [ ] { } !` are rejected.
 
+When a current Lykn module exports an ADT with `(exports (type Outcome))`,
+the compiler emits `outcome.js` and its matching `outcome.d.ts`. `lykn dist`
+stages that pair for a declared package entry or subpath, and the generated
+literal `files` list includes both files. A JavaScript consumer loads the
+same `Outcome` namespace shown in the Module Design example; TypeScript also
+loads the adjacent declaration and can use `Outcome` as both a type and a
+runtime value. This applies separately to the root entry and each declared
+subpath. Genuine JavaScript-only files keep their inference stubs.
+
+For example, a package can expose the Outcome producer at its root and a
+separate Lykn module at `./audit`. After `lykn build` and `lykn dist`, a
+consumer imports those public paths as follows:
+
+```ts
+import { Outcome } from "@example/outcomes";
+import { Audit } from "@example/outcomes/audit";
+
+const reply: Outcome = Outcome.Accepted(3);
+const event: Audit = Audit.Recorded("saved");
+console.log(reply.tag, event.tag);
+```
+
+The generated package manifests map these specifiers to the declared root
+and subpath JavaScript outputs; the matching `.d.ts` files beside those
+outputs supply their types. Each ADT is declared and explicitly exported in
+its own source module. This package-level TypeScript surface does not imply
+that one Lykn compilation can infer an imported module's ADT owner.
+
 For an ordinary whole workspace, the generated root `project.json` carries
 runtime defaults from the raw root config. External npm, JSR and HTTP(S)
 targets retain their spelling. Registered local targets are mapped to their

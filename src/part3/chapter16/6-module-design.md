@@ -27,6 +27,55 @@ If a module exports a `cell`, you've created shared mutable state across module 
 
 Named exports enable tree-shaking and make imports self-documenting. Default exports are for modules that genuinely have one primary thing — a component, a main function, a configuration object.
 
+### Export an ADT by its owner
+
+When the cases form one public type, export the type declaration explicitly.
+Save this producer as `outcome.lykn`:
+
+```lisp
+(type Outcome
+  (Accepted :number count)
+  Rejected)
+
+(exports (type Outcome))
+```
+
+The type request publishes the `Outcome` namespace and its cases. Call the
+fielded case as `Outcome:Accepted` in Lykn; the zero-field case is a value,
+`Outcome:Rejected`. A JavaScript or TypeScript module reads those same values
+as `Outcome.Accepted(3)` and `Outcome.Rejected`. The generated case values
+belong to this `Outcome` declaration, so a plain object with the same `tag`
+and fields does not have the same nominal identity.
+
+Compile the producer, then save this consumer beside it as `consumer.ts`:
+
+```sh
+lykn compile outcome.lykn -o outcome.js
+deno check consumer.ts
+```
+
+```ts
+import { Outcome } from "./outcome.js";
+
+const reply: Outcome = Outcome.Accepted(3);
+if (reply.tag === "Accepted") {
+  reply.count += 1;
+}
+console.log(reply.tag, Outcome.Rejected.tag); // Accepted Rejected
+```
+
+The generated declaration lets `Outcome` name both the TypeScript union and
+the runtime namespace. The case tag is readonly; the `count` payload can be
+updated. A case from another owner remains a different type even if its tag
+and payload look identical.
+
+This explicit owner export has a different shape from legacy flat exports:
+`(exports Accepted Rejected)` keeps exporting individual case bindings, and
+inline `(export (type ...))` remains a compatibility form. Use the explicit
+request for a new producer whose public API is the whole ADT. The local type
+request describes this module's declaration; it does not make imported Lykn
+types available to another module's Lykn compiler pass.
+
 ### Keep Import Lists Explicit
 
 Even though it's more typing, `(import "./utils.js" (add subtract multiply))` tells you exactly what a module depends on. Lykn enforces this by banning namespace imports. The explicitness isn't a cost — it's the documentation.
