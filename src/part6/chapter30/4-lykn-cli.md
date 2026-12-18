@@ -137,8 +137,9 @@ registry publication or npm packing behavior.
 Each `files` entry must be a clean UTF-8 relative path. Paths containing
 `* ? [ ] { } !` are rejected.
 
-When a current Lykn module exports an ADT with `(exports (type Outcome))`,
-the compiler emits `outcome.js` and its matching `outcome.d.ts`. `lykn dist`
+Declaration generation is enabled by default. When a current Lykn module
+exports an ADT with `(exports (type Outcome))`, the compiler emits
+`outcome.js` and its matching `outcome.d.ts`. `lykn dist`
 stages that pair for a declared package entry or subpath, and the generated
 literal `files` list includes both files. A JavaScript consumer loads the
 same `Outcome` namespace shown in the Module Design example; TypeScript also
@@ -146,9 +147,31 @@ loads the adjacent declaration and can use `Outcome` as both a type and a
 runtime value. This applies separately to the root entry and each declared
 subpath. Genuine JavaScript-only files keep their inference stubs.
 
-For example, a package can expose the Outcome producer at its root and a
-separate Lykn module at `./audit`. After `lykn build` and `lykn dist`, a
-consumer imports those public paths as follows:
+For example, expose the Outcome producer from the Module Design lesson at
+the package root and save this second producer as `audit.lykn`:
+
+```lisp
+(type Audit
+  (Recorded :string message))
+
+(exports (type Audit))
+```
+
+Give the package these public source paths in its `deno.json`:
+
+```json
+{
+  "name": "@example/outcomes",
+  "version": "1.0.0",
+  "exports": {
+    ".": "./outcome.lykn",
+    "./audit": "./audit.lykn"
+  }
+}
+```
+
+After `lykn build` and `lykn dist`, a consumer imports the root and subpath
+as follows:
 
 ```ts
 import { Outcome } from "@example/outcomes";
