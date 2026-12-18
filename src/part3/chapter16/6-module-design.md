@@ -71,6 +71,11 @@ without this hint. The declaration lets `Outcome` name both the TypeScript
 union and the runtime namespace. The case tag is readonly. The numeric `count` payload is writable. A case from another owner remains a different type
 even if its tag and payload look identical.
 
+Named exports describe a module's interface; they do not by themselves erase
+the module's initialization. See [Declarations and Applications](../../part7/chapter33/4-three-phases.html#declarations-and-applications)
+for a producer and consumer example, including the effects a bundled consumer
+still observes.
+
 Legacy modules using `(exports Accepted Rejected)` still export individual
 case bindings. Inline `(export (type ...))` remains a compatibility form. Use
 the explicit request for a new producer whose public API is the whole ADT.

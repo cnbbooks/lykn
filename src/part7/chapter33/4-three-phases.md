@@ -45,7 +45,10 @@ Transform the analyzed surface AST into kernel forms.
 - `func` becomes functions with type checks, contracts, and dispatch chains.
 - `bind` becomes a `const`, with a type check when annotated.
 - `fn` becomes an arrow function with its applicable checks.
-- `type` becomes constructor functions with field validation.
+- `type` becomes an owner token, a namespace, and its case values or
+  constructor functions. These declarations initialize the module; an
+  application such as `(Outcome:Accepted (announce))` becomes an ordinary
+  call in the emitted JavaScript.
 - `match` becomes branches, using an IIFE in value position.
 - `cell` becomes an object, and threading forms become nested calls or IIFEs.
 - `--strip-assertions` removes runtime type checks and contracts; it does not
@@ -67,3 +70,60 @@ therefore return a value from one arm and throw from another. Cleanup in
 The emitted kernel forms feed the JavaScript compiler or Rust code generator.
 They are implementation stages in the compiler, not separate workflows for
 ordinary Lykn users.
+
+### Declarations and Applications
+
+An ADT declaration describes a type, while a call to one of its fielded cases
+is an application in your program. The compiler emits JavaScript to initialize
+the declared owner and its cases. That compiler-generated setup is distinct
+from the calls and effects you write around it.
+
+Save this producer as `producer.lykn`:
+
+```lisp
+(type Spare UniqueUnusedCase)
+(type Outcome Empty (Accepted :number value))
+(exports (type Spare) (type Outcome) ready)
+
+(func announce :args () :returns :number
+  :body (console:log "argument-effect") 7)
+
+(console:log "module-effect")
+(Outcome:Accepted (announce))
+(bind ready "consumer-result")
+```
+
+The case application constructs a value, but nothing uses that value. Its
+argument still runs. So does the producer's module initialization when another
+module imports it. Save this consumer beside the producer as
+`consumer.lykn`:
+
+```lisp
+(import "./producer.js" (ready))
+(console:log ready)
+```
+
+Compile both files, then run the consumer:
+
+```sh
+lykn compile producer.lykn -o producer.js
+lykn compile consumer.lykn -o consumer.js
+lykn run consumer.js
+```
+
+The output is:
+
+```text
+module-effect
+argument-effect
+consumer-result
+```
+
+The declaration setup appears in the emitted producer JavaScript; the case
+call appears as `Outcome.Accepted(announce())`. The compiler does not mark
+that setup as removable in this release. A bundler sees generated JavaScript,
+not the source-level distinction between a `type` declaration and an
+application. In the measured esbuild 0.27.4 ESM bundle that imported only
+`ready`, the unused `Spare` case remained, and the output kept the same three
+lines. Named imports alone therefore do not remove this initialization or
+effects reachable while the module and application run.
