@@ -72,7 +72,7 @@ union and the runtime namespace. The case tag is readonly. The numeric `count` p
 even if its tag and payload look identical.
 
 Named exports describe a module's interface; they do not by themselves erase
-the module's initialization. See [Declarations and Applications](../../part7/chapter33/4-three-phases.html#declarations-and-applications)
+the module's initialization. See [Declarations and Applications](../../part7/chapter33/4-three-phases.html)
 for a producer and consumer example, including the effects a bundled consumer
 still observes.
 
