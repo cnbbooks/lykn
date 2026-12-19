@@ -74,3 +74,13 @@ If you can enumerate the failure modes, return `Result`. If you can't, let the e
 **Swallowing errors**: a `.catch` that logs but doesn't rethrow silently hides failures. If the caller needs to know about the error, rethrow it or return `Result`.
 
 **`await` is shallow**: `(await promise)` waits for *that* promise, not for promises nested inside the resolved value. If the resolved value is an array of promises, you still need `Promise:all`.
+
+### Filesystem and JSON failures
+
+The [JSON file example](../../part5/chapter25/2-json.md) reads and parses
+before writing a distinct destination. A missing file or denied Deno
+permission is a host error. Invalid JSON produces a `SyntaxError` during
+parsing. The example adds both paths to the error and retains the original
+as `cause`. Catch around the awaited operation to observe async rejection.
+The filesystem macros insert await in the caller; use the direct Deno API
+when you need to keep or compose the promise itself.
