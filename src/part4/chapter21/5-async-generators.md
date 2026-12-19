@@ -43,6 +43,8 @@ Consume async iterables with `for-await-of`:
 ```
 
 Each iteration awaits the next value. `for-await-of` can only appear inside an `async` function or at the top level of a module.
+The same lexical rule applies inside generators. An ordinary nested function
+does not inherit the enclosing async generator's permission to suspend.
 
 ### When Async Generators Shine
 

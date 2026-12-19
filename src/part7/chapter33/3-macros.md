@@ -36,6 +36,23 @@ Expansion produces source forms for the later compilation phases.
 The macro receives s-expression arguments and returns an s-expression
 expansion. Quasiquote, unquote and splicing build the template.
 
+### Expansion and async context
+
+An expansion can contain `await`. The expanded expression must be in an
+async callable body or at module level, just like a directly written `await`.
+The macro does not implicitly mark the surrounding function async.
+
+```lisp
+(macro wait-for (value) `(await ,value))
+(async (func answer :args () :body (wait-for (Promise:resolve 41))))
+(console:log (await (answer)))
+```
+
+This prints `41`. Calling `wait-for` inside an ordinary function instead
+produces the synchronous-callable diagnostic. Using it directly in a parameter
+default produces the formal-initializer diagnostic. See Chapter 17 for the
+execution-context rules.
+
 ### Share a macro between two files
 
 Save this producer as `measure.lykn`. Its `secret` macro stays private.

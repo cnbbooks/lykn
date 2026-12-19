@@ -4,7 +4,7 @@ Async/await is syntactic sugar over promises. `async` makes a function return a 
 
 ### `async` as a Wrapper
 
-In Lykn, `async` wraps any function form — `func`, `fn`, `lambda`:
+In Lykn, `async` wraps a function form such as `func`, `fn` or `lambda`:
 
 ```lisp
 (async (func fetch-user
@@ -46,9 +46,34 @@ const handler = async (event) => {
 
 `(await expr)` compiles to `await expr`. It can only appear inside an `async` function — or at the top level of a module.
 
+The compiler checks the immediately enclosing execution context. A nested
+ordinary function remains synchronous even inside an async function. A
+nested `async` callback has its own permission to await. Parameter defaults
+and class field initializers cannot directly await, even when the surrounding
+function or method is async. A callback defined in a default may itself be
+async. Constructors and accessors remain synchronous.
+
+For example, this callback has its own async body:
+
+```lisp
+(func make-reader :args () :body
+  (async (fn () (await (Promise:resolve 41)))))
+(bind read-value (make-reader))
+(console:log (await (read-value)))
+```
+
+It prints `41`. Removing `async` from the callback makes the inner `await`
+invalid. The compiler reports `await is not allowed in synchronous callable`.
+An `await` directly in a parameter default instead reports that it is not
+allowed in a formal initializer.
+
+Macros can produce an `await` form. Its context is the place where the
+expanded form executes. A macro does not make its caller async automatically.
+See Chapter 33 for expansion and module visibility.
+
 ### Top-Level Await
 
-Because all Lykn code is ESM, `await` works at the top level without wrapping in `async`:
+At the top level of an ESM module, `await` works without wrapping in `async`:
 
 ```lisp
 (import "@lykn/consl" consl)
