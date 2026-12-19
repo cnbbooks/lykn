@@ -81,3 +81,9 @@ function connect({host, port, ssl = true}) {
 ```
 
 This is the idiomatic "named parameters" pattern — the caller passes `(obj :key value ...)` and the function destructures with typed fields. Full coverage in Chapter 15, including nested patterns and the interaction with multi-clause dispatch.
+
+The object is an ordinary runtime argument. A macro library can also
+define its own compile-time keyword syntax. Such a macro receives raw
+forms and may validate a declared schema before producing code. See
+Chapter 33 for a staged example. Ordinary function calls acquire no
+additional keyword-pair rules.
