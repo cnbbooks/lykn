@@ -48,3 +48,11 @@ import {add as myAdd} from "./utils.js";
 Namespace imports (`import * as fs from "fs"`) are not supported. Why? They hide dependencies. `fs:read-file` doesn't tell you at the import site which names you're using. Explicit binding lists make dependencies visible and enable tree-shaking.
 
 If you need many names from a module, list them. It's more typing but every dependency is visible at the import site.
+
+### Renaming a compile-time macro
+
+`import-macros` also takes explicit selections. A selection such as
+`(alias increment math:increment)` gives the exported macro an exact local
+spelling. The colon is part of the macro name here. It does not import a
+runtime `math` object. See the [two-file macro example](../../part7/chapter33/3-macros.html)
+for the producer and consumer.

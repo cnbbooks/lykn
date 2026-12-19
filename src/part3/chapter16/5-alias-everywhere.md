@@ -1,6 +1,6 @@
 ## `alias` Across the Language
 
-The reader has now seen `alias` in three contexts:
+The reader has now seen `alias` in several contexts:
 
 **Destructuring** (Ch 15) — rename a binding in a pattern:
 ```lisp
@@ -16,6 +16,14 @@ The reader has now seen `alias` in three contexts:
 ```lisp
 (func f :args ((object (alias :any addr (object :string city)))) :body city)
 ```
+
+**Macro import** (Ch 33) — select an exported macro under a local name:
+```lisp,skip
+(import-macros "./measure.lykn" ((alias increment math:increment)))
+```
+The compatible `as` spelling also works here. Macro names retain their
+exact spelling and are resolved during compilation. The selection creates
+no runtime namespace object.
 
 One form, multiple uses. `alias` is the universal rename operation in Lykn — wherever you need to say "this thing has one name there, but I want to call it something else here," `alias` is the tool.
 

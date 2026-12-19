@@ -58,3 +58,11 @@ export default myFn;
 ```
 
 `export *` makes the module's public API invisible at the export site. Explicit lists are better — the reader of your module file can see exactly what's exported without following chains of re-exports.
+
+### Exporting a macro
+
+A macro runs during compilation. To make it available to another file,
+wrap its definition in `export`, for example ``(export (macro answer () `41))``.
+The [macro lesson](../../part7/chapter33/3-macros.html) shows a complete
+producer and consumer. This export makes a compile-time definition available
+to `import-macros`; it does not emit a runtime JavaScript export.

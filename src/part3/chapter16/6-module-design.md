@@ -122,3 +122,13 @@ public paths prevent consumers from importing it by package subpath.
 `lykn dist` maps the declared source paths to their JavaScript outputs.
 See [Deployment patterns](../../part6/chapter31/5-deployment.html) under
 Local package payloads for a complete producer and consumer.
+
+### Keep macro entry points explicit
+
+A macro module can export selected definitions with `(export (macro ...))`.
+Other local or imported macros remain private when the module explicitly
+exports macros. A consumer selects names with `import-macros` and can
+rename each with `alias`. Runtime `exports`, ADT type requests and package
+paths describe separate interfaces. See the
+[two-file macro lesson](../../part7/chapter33/3-macros.html) for the
+compile-time interface in use.

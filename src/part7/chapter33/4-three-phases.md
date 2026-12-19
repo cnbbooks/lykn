@@ -1,7 +1,8 @@
 ## The Three Compilation Phases
 
 The native prepare-source path resolves configured imports and expands macros
-before analysis. The surface analyzer then runs three phases.
+before analysis. Macro imports, definition registration and expansion precede
+these phases. The surface analyzer then runs three phases.
 
 ### Phase 1: Collection
 
