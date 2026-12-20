@@ -1,32 +1,81 @@
 ## Exhaustiveness: A Bounded Safety Check
 
 The native compiler reports a missing case when it can prove that a match
-subject comes from a fresh local fielded constructor and can resolve that
-constructor to its complete local ADT family. In that case, every possible
-case in the owner family must be covered by unguarded rows, or the source must
-include an explicit fallback.
+subject comes from a local fielded constructor and can resolve that constructor
+to all cases in its complete local ADT family. The proof follows supported
+immutable local bindings, including a simple `bind`, sequential grouped
+`bind`, scoped `let`, and transitive value aliases. In every case, the match
+must cover the whole owner family with unguarded rows or include an explicit
+fallback.
 
-For example, this binding initializer leaves out `Empty`:
+An alias preserves the value's local origin. It does not narrow the value to
+the case seen in its initializer. For example, a match on `named` still needs
+both `Delivery` cases even if `named` refers to a `Shipped` delivery. The
+compiler follows that local name back to the constructor. It does not infer
+the subject from a variable name or guess from the constructors in the arms.
+
+The native CLI checks supported aliases for missing family cases. The current
+JavaScript compiler API, `lykn(source)`, does not perform this static alias
+coverage check. It can emit the match and retain its defensive runtime throw,
+so a value from an omitted case can still fail at runtime. Use native
+`lykn check` to catch the missing case before running the program.
+
+This native-only diagnostic specimen leaves out `Collected`:
 
 ```text
-(type Shape (Filled :number amount) Empty)
-(bind amount (match (Filled 7) ((Filled value) value)))
+(type Delivery
+  (Collected :string parcel-code)
+  (Shipped :string parcel-code))
+
+(bind parcel-code "PKG-2048"
+      original (Delivery:Collected parcel-code)
+      named original)
+(bind label
+  (match named
+    ((Delivery:Shipped code) code)))
 ```
 
-The native `lykn check` and `lykn compile` commands reject it with a
-`non-exhaustive match: missing 'Empty'` diagnostic. `compile
---strip-assertions` rejects the same source for the same reason: coverage is a
-semantic check and does not disappear when runtime assertions are stripped.
+The native `lykn check`, `lykn compile`, and
+`lykn compile --strip-assertions` commands all reject the incomplete alias
+with `non-exhaustive match: missing '(Collected _)'`. Assertion stripping does
+not disable this semantic check. Add the omitted arm to make the source valid.
+This complete version can be run as written:
+
+```lisp
+(import "@lykn/consl" consl)
+
+(type Delivery
+  (Collected :string parcel-code)
+  (Shipped :string parcel-code))
+
+(bind parcel-code "PKG-2048"
+      original (Delivery:Collected parcel-code)
+      named original)
+(consl:log
+  (match named
+    ((Delivery:Collected code) (template "Collected: " code))
+    ((Delivery:Shipped code) (template "Shipped: " code))))
+```
+
+It logs `Collected: PKG-2048`, naming both the selected case and its payload.
+
+The rule applies when the match initializes a binding, appears inside a call,
+or supplies a function result. The Book's complete example in Section 10.6
+tests all three positions. In a function, the local proof starts from values
+constructed and named within that function. It does not extend through a
+deferred capture.
 
 ### What the closed-family proof establishes
 
-The subject supplies the owner evidence. Arm names alone do not: a foreign,
-shadowed, imported, aliased, or arbitrary object does not become a proven local
-ADT subject just because its arms mention familiar constructors. The new proof
-requires a fresh fielded-constructor subject; a bare zero-field value such as
-`Empty` is outside that subject route, although `Empty` remains a sibling case
-when a fresh `Filled` subject is checked. The proof is deliberately limited to
-cases the native compiler can identify and inspect safely.
+The compiler follows a value alias through its resolved local immutable
+binding. A namespace alias is different: it names the constructor namespace
+and does not by itself show where a match subject came from. A foreign,
+shadowed, imported, mutable, captured, escaped, or arbitrary value is not
+proved to be a local ADT value just because its arms mention familiar
+constructors. The native compiler follows only local flows it can identify
+and inspect safely. A qualified zero-field value does not establish an origin
+for this proof. A zero-field case still counts as a sibling in a proved
+fielded constructor's family. Mixed-origin joins also fall outside this proof.
 
 **Guards make clauses partial.** A guarded row does not count toward coverage,
 even when its guard is the literal `true`. The checker treats guarded rows

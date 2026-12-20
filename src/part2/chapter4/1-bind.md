@@ -81,6 +81,39 @@ Single and grouped `bind` declarations, as well as `let`, accept the existing de
 
 A typed entry uses `:type name initializer`, as in `(let (:number count 42) count)`. Initializers run once from left to right. Each one can see the enclosing scope and earlier local bindings, but a binding cannot see itself in its own initializer. An outer binding with the same name remains visible there.
 
+An algebraic data type (ADT) names a set of cases, and each case may have its
+own fields. `Delivery` is an ADT with a `Collected` case and a `Shipped` case.
+See [matching on an ADT](../../part2/chapter10/6-match-expression.md) for
+the match details.
+
+An immutable binding can carry the identity of a locally constructed value
+through several names:
+
+```lisp
+(import "@lykn/consl" consl)
+
+(type Delivery
+  (Collected :string parcel-code)
+  (Shipped :string parcel-code))
+
+(bind parcel-code "PKG-2048"
+      original (Delivery:Shipped parcel-code))
+(bind named original)
+
+(let (local named
+      selected local)
+  (consl:log
+    (match selected
+      ((Delivery:Collected code) (template "Collected: " code))
+      ((Delivery:Shipped code) (template "Shipped: " code)))))
+```
+
+The output is `Shipped: PKG-2048`. The grouped bindings run in order, so
+`original` can use `parcel-code`. The later `named` binding refers to the same
+delivery, and `let` carries it through two local names. This parcel is
+shipped, while the compiler checks that the match names every case declared
+by `Delivery`.
+
 ### Type Annotations
 
 For literal values — strings, numbers, booleans — the type is self-evident, and no annotation is needed. For non-literal initializers, a type annotation enforces the expected type at runtime:

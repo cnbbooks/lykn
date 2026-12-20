@@ -1,54 +1,72 @@
 ## `match` Is an Expression
 
-`match` can produce a value in demonstrated binding, call-argument, and
-function-body positions. This complete example exercises all three and logs
-the results through the optional console package:
+`match` can produce a value in binding, call-argument, and function-body
+positions. The first two matches use one immutable `Delivery` value through
+successive names. The function constructs another delivery inside its body so
+its match starts from local evidence:
 
 ```lisp
 (import "@lykn/consl" consl)
 
-(type Shape (Filled :number amount) Empty)
+(type Delivery
+  (Collected :string parcel-code)
+  (Shipped :string parcel-code))
 
-(bind amount
-  (match (Filled 7)
-    ((Filled value) value)
-    (Empty 0)))
+(bind parcel-code "PKG-2048"
+      original (Delivery:Shipped parcel-code)
+      named original)
 
-(bind total
-  (+ 10
-    (match (Filled amount)
-      ((Filled value) value)
-      (Empty 0))))
+(bind label
+  (match named
+    ((Delivery:Collected code) (template "Collected: " code))
+    ((Delivery:Shipped code) (template "Shipped: " code))))
 
-(func selected :args () :returns :number
-  :body (match (Filled total)
-          ((Filled value) value)
-          (Empty 0)))
+(func describe :args () :returns :string
+  :body
+    (let (local-code "PKG-2048"
+          local-delivery (Delivery:Shipped local-code)
+          local-alias local-delivery)
+      (match local-alias
+        ((Delivery:Collected code) (template "Collected: " code))
+        ((Delivery:Shipped code) (template "Shipped: " code)))))
 
-(consl:log amount)
-(consl:log total)
-(consl:log (selected))
+(consl:log label)
+(consl:log (match named
+  ((Delivery:Collected code) (template "Collected: " code))
+  ((Delivery:Shipped code) (template "Shipped: " code))))
+(consl:log (describe))
 ```
 
-It logs `7`, then `17`, then `17`.
+It logs `Shipped: PKG-2048` three times.
 
-The first match is a value bound to `amount`; the second is nested as an
-argument to `+`; the last match is the function's tail expression and supplies
-its return value.
+The first match initializes `label`. The second is the argument to
+`consl:log`. The function's `let` constructs and names its own delivery, then
+the match supplies the function result. No captured value is needed to
+establish that subject.
 
-The same function position still needs its missing sibling. The following
-source is rejected by the native `lykn check` and both ordinary and stripped
-`lykn compile` commands:
+The full declared family is required even when the initializer selects only
+one case. The native-only diagnostic specimen below handles `Shipped` but
+omits `Collected`:
 
 ```text
-(type Shape (Filled :number amount) Empty)
-(func selected :args () :returns :number
-  :body (match (Filled 7)
-          ((Filled value) value)))
+(type Delivery
+  (Collected :string parcel-code)
+  (Shipped :string parcel-code))
+
+(bind parcel-code "PKG-2048"
+      original (Delivery:Shipped parcel-code)
+      named original)
+(bind label
+  (match named
+    ((Delivery:Shipped code) (template "Shipped: " code))))
 ```
 
-Each command reports `non-exhaustive match: missing 'Empty'`. The compiler
-does not infer a complete family from the lone `(Filled value)` arm.
+Even though this parcel selects `Shipped`, the match still needs the
+`Collected` arm because `Delivery` declares both cases. If you add a third way
+to receive a parcel, do you want the compiler to point you back to this match?
+Native `lykn check`, `lykn compile`, and `lykn compile --strip-assertions`
+report `non-exhaustive match: missing '(Collected _)'`. Add that arm to make
+the match valid.
 
 The repository setup and pinned separate-consumer steps are given with the
 first console example in Section 10.3.
@@ -71,11 +89,13 @@ the checks it must preserve:
   returning it; a direct branch `return` is not guaranteed.
 
 Write the source expression normally; these are emitter choices. Coverage is a
-separate analysis question. The native closed-family check applies when the
-compiler can prove a fresh local fielded constructor subject and its declared
-owner family. For aliases, host objects, or other subjects outside that proof,
-include an explicit fallback rather than assuming the same closed-domain
-analysis.
+separate analysis question. The native closed-family check follows a resolved
+local fielded constructor through supported immutable local bindings, including
+sequential grouped `bind`, scoped `let`, and value aliases. It checks the
+constructor's whole declared family, even when the initializer selects one
+case. Host objects and subjects whose local origin cannot be proved remain
+outside that closed-family proof, so include an explicit fallback when those
+values may reach the match.
 
 ### A match inside a local `let`
 
@@ -105,10 +125,10 @@ name `code`. Change only the initializer to
 with the same parcel code.
 
 Both cases are listed, so this locally constructed example needs no fallback.
-The current native closed-family check recognizes a fresh fielded constructor
-as the match subject. It does not yet follow a name introduced by `let`. Keep
-an explicit fallback when a let-bound subject can contain a value outside the
-cases you handle.
+The native check follows this local `let` binding to its fielded constructor
+and verifies the complete `Delivery` family. A fallback is still useful when a
+subject can arrive through a route outside the proof or when the match is
+intentionally partial.
 
 ### Why This Matters
 
