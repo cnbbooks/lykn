@@ -42,7 +42,7 @@ with `non-exhaustive match: missing '(Collected _)'`. Assertion stripping does
 not disable this semantic check. Add the omitted arm to make the source valid.
 This complete version can be run as written:
 
-```lisp
+```lisp,run
 (import "@lykn/consl" consl)
 
 (type Delivery
@@ -70,13 +70,106 @@ deferred capture.
 
 The compiler follows a value alias through its resolved local immutable
 binding. A namespace alias is different: it names the constructor namespace
-and does not by itself show where a match subject came from. A foreign,
-shadowed, imported, mutable, captured, escaped, or arbitrary value is not
-proved to be a local ADT value just because its arms mention familiar
-constructors. The native compiler follows only local flows it can identify
-and inspect safely. A qualified zero-field value can establish an origin for
-its own owner. Its sibling cases still count toward complete-family coverage.
-Mixed-origin joins also fall outside this proof.
+and does not by itself show where a match subject came from. A direct write to
+a payload field leaves a proved qualified owner and discriminant in place, but
+the compiler does not keep the field's original type as proof after that write.
+Passing the object through an opaque call or return, storing it in a mutable
+cell, or reading it back from a cell does not preserve a closed-family proof.
+Nor does a copy made with `assoc` or a JavaScript spread establish that a
+value came from a qualified constructor. A built-in type annotation can check
+a value's JavaScript type; it does not identify which ADT constructor made an
+object. Use an explicit fallback for values that may arrive by one of those
+open routes.
+
+A qualified constructor call creates a new value with a new local origin. Its
+field is checked when the constructor runs in checked output, and a later
+match can prove the whole declared family from that fresh constructor. This
+does not repair the older object or any aliases to it. A join of values from
+different owners or with an unknown alternative does not establish one owner.
+Separately constructed values from the same owner can still establish that
+owner when every normal branch comes from that local family, as in Chapter 6's
+choice example.
+
+Here a mutable cell now holds the zero-field case. The match handles both
+declared cases and includes a fallback for any value the cell may provide:
+
+```lisp,run
+(import "@lykn/consl" consl)
+
+(type Reading
+  (Value :number amount)
+  Missing)
+
+(bind store (cell (Reading:Value 23)))
+(reset! store Reading:Missing)
+(bind current (express store))
+(consl:log
+  (match current
+    ((Reading:Value amount) (template "value " amount))
+    (Reading:Missing "empty")
+    (_ "not a Reading")))
+```
+
+```text
+empty
+```
+
+It logs `empty`. `express` reads what the cell holds now; it does not create a
+new qualified constructor value. The fallback makes the handling explicit for
+values whose origin the match checker cannot prove.
+
+After a value escapes, inspect its payload before using that payload to build a
+new value. This example accepts the observed amount only when it is still a
+number and otherwise uses a known number. The new match starts from a fresh
+constructor call, not from the old object:
+
+```lisp,run
+(import "@lykn/consl" consl)
+
+(type Reading
+  (Value :number amount)
+  Missing)
+
+(func overwrite :args (:any data) :body
+  (set! data:amount "changed"))
+
+(bind reading (Reading:Value 23))
+(overwrite reading)
+(bind observed
+  (match reading
+    ((Reading:Value amount)
+      (if (= (typeof amount) "number") amount 41))
+    (Reading:Missing 41)
+    (_ 41)))
+(bind fresh (Reading:Value observed))
+(consl:log
+  (match fresh
+    ((Reading:Value amount) amount)
+    (Reading:Missing 0)))
+```
+
+```text
+41
+```
+
+It logs `41`. The source-level `typeof` check validates the observed payload
+before construction. The qualified constructor creates the new owner-bearing
+value and runs its field check in checked output; the complete match then
+covers its whole family. Copying the old object or adding a type annotation
+would not do either job.
+
+If you remove the `Reading:Missing` row from the last match, native
+`lykn check` reports `non-exhaustive match: missing 'Missing'`. The fresh
+constructor establishes the family, so the match still covers every case in
+that family. This is a native-only diagnostic specimen until the JavaScript
+compiler applies the same local-family check:
+
+```text
+(type Reading (Value :number amount) Missing)
+(bind fresh (Reading:Value 41))
+(match fresh
+  ((Reading:Value amount) amount))
+```
 
 **A qualified singleton keeps its owner.** A qualified zero-field case is a
 frozen value that can establish the subject's origin, including through

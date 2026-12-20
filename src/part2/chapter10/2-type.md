@@ -79,7 +79,7 @@ Several things are worth noticing in that output:
 
 **All fields require type annotations.** `:any` is the explicit opt-out. Same convention as `func` parameters and `fn` params — if you declare a type, it's enforced.
 
-**Construction-time validation.** Checked native compilation makes `Circle("not a number")` throw `TypeError` when the constructor runs. The explicit `lykn compile --strip-assertions` option removes this runtime field check.
+**Construction-time validation.** Checked native compilation makes `Circle("not a number")` throw `TypeError` when the constructor runs. The explicit `lykn compile --strip-assertions` option removes this runtime field check. That check runs at construction; it does not freeze the object's fields. Another alias can still change a payload later. Chapter 14.4 shows how to validate a payload after such a write.
 
 **Constructors are values.** `Some` is a regular function. You can pass it to `map`: `(items:map Some)` wraps every element in `Some`. Constructors compose like any other function.
 
