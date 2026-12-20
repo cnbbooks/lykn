@@ -107,6 +107,6 @@ A full type system is on the roadmap (gradual typing with Coalton-style inferenc
 
 What if you know a lookup can come back empty, but you also want to
 remember *what you were looking for*? The Chapter 10 design preview,
-[What Does a Missing Customer Weigh?](../chapter10/8a-parametric-types.md),
+[What Does a Missing Customer Weigh?](../chapter10/8a-parametric-types.html),
 starts with a typed `bind` you can run today and follows that question
 into parameterized types.

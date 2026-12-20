@@ -211,4 +211,4 @@ function. `(inst Option:None :Customer)` asks you to learn a new operation.
 leaves you to remember which slot it fills. In the binding, all the type
 arguments appear together in declaration order.
 
-[Now let's read a configuration file.](8b-config-results.md)
+[Now let's read a configuration file.](8b-config-results.html)

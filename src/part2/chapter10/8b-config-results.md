@@ -1,7 +1,7 @@
 ## The Field That Wasn't There
 
 > **Design preview.** These examples build on the proposed
-> [parameterized types](8a-parametric-types.md). They describe the intended
+> [parameterized types](8a-parametric-types.html). They describe the intended
 > checks. The current compiler can't enforce them yet.
 
 You're reading a configuration file. The server has a sensible default
@@ -142,5 +142,5 @@ case of load-config. Got ParseError from parse-json.* Both lines say
 puts the filename back into the report.
 
 There is a lot of repeated plumbing here. Keep the long version handy.
-It gives us a way to check [a version with less nesting](8d-callable-relationships.md).
+It gives us a way to check [a version with less nesting](8d-callable-relationships.html).
 First, let's see what happens when the missing thing lives on a server.

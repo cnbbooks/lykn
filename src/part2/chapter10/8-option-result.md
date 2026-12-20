@@ -53,6 +53,6 @@ made an invalid port an ordinary outcome that the caller can handle.
 ### A question the value can't answer
 
 What can an `Ok` tell us about an error that never happened? Try the
-[parameterized types preview](8a-parametric-types.md). It starts from
+[parameterized types preview](8a-parametric-types.html). It starts from
 explicit local declarations and follows a configuration file and a web
 request through the cases.

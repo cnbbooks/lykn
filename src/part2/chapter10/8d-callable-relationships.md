@@ -94,7 +94,7 @@ choose one. A branch that throws never hands a value to the label.
 
 ### Back to that configuration file
 
-Go back to [the four nested matches](8b-config-results.md). Could we feed
+Go back to [the four nested matches](8b-config-results.html). Could we feed
 `read-text` straight into `parse-json`?
 
 ```lisp,skip
