@@ -135,11 +135,37 @@ error arm to this tempting abbreviation.
 ((Result:Err cause) (Result:Err cause))
 ```
 
-The diagnostic we'd like to see is *Expected ConfigError in the error
-case of load-config. Got ParseError from parse-json.* Both lines say
-`Err`. The payload explains the mistake. Wrapping the cause in
+Here's the diagnostic we'd like to see when we try it.
+
+```text
+Incompatible error type in Result:Err
+
+  Expected  ConfigError
+  Found     ParseError from parse-json
+
+  The enclosing function load-config returns
+    (:Result :Config :ConfigError)
+
+  Try wrapping the error with
+    (ConfigError:ParseFailure path cause)
+```
+
+Both lines say `Err`. The payload explains the mistake. Wrapping the cause in
 `(ConfigError:ParseFailure path cause)` repairs the relationship and
 puts the filename back into the report.
+
+If you only need the path when opening a file fails, here's a smaller
+alternative. In that version the parser arm would wrap its error with
+`(ConfigError:ParseFailure cause)`. The other two later arms would also
+drop the path. We'll keep the richer version for the rest of the chapter.
+
+```lisp,skip
+(type ConfigError
+  (ReadFailure :string path :FileError cause)
+  (ParseFailure :ParseError cause)
+  (DecodeFailure :DecodeError cause)
+  (ValidationFailure :ValidationError cause))
+```
 
 There is a lot of repeated plumbing here. Keep the long version handy.
 It gives us a way to check [a version with less nesting](8d-callable-relationships.html).

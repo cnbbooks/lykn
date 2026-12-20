@@ -16,7 +16,7 @@ morning the server goes down. Should everybody see “Create a campaign”?
   Unauthorized
   Forbidden
   (NetworkFailure :string message)
-  (InvalidResponse :string reason))
+  (InvalidResponse :number status :string message))
 ```
 
 Let's give our REST adapter a very particular contract. A successful
@@ -62,7 +62,8 @@ campaign? Which one should send us to the access request form?
         (ApiError:Unauthorized "Sign in")
         (ApiError:Forbidden "Request access")
         ((ApiError:NetworkFailure message) (template "Try again. " message))
-        ((ApiError:InvalidResponse reason) (template "Bad response. " reason))))))
+        ((ApiError:InvalidResponse status message)
+          (template "Bad response. " status " " message))))))
 ```
 
 A budget of zero belongs to a perfectly real campaign. The second
@@ -115,7 +116,8 @@ button or the spinner? We haven't given it enough information.
 Try sketching the screen for `RemoteData:Loading` and for
 `(RemoteData:Loaded Option:None)`. If you drew a spinner for one and an
 empty state for the other, you've just used the type to make a design
-decision. The customer screen can reuse that decision. A screen whose
+decision. The customer screen can reuse that decision, as can screens
+for offers, activations or webhooks. A screen whose
 successful request *always* returns a campaign could use
 `(:RemoteData :Campaign :ApiError)` and drop the empty state altogether.
 

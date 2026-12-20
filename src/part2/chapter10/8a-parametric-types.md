@@ -142,6 +142,22 @@ The annotation now gives the checker a reason to complain. It doesn't
 convert the string. And each use of the empty case can answer a fresh
 question, even when the runtime shares one empty value.
 
+Look at the direction the information travels.
+
+```text
+       Inference                 Checking
+
+   (Option:Some alice)       (:Option :Customer)
+            │                         │
+            ▼                         ▼
+   (:Option :Customer)           Option:None
+```
+
+On the left we start with an expression and discover its type. On the
+right we start with a type and ask whether the expression fits. A checker
+that works in both directions is called *bidirectional*. You just used
+both directions in one binding when you checked `(Result:Ok 42)`.
+
 Sometimes the rest of the expression supplies the answer for free.
 Suppose `found-it` is a boolean.
 
@@ -202,13 +218,33 @@ your thumb over the cases.
 | `(type (Result T E) …)` | The head names the family and its two parameters together. |
 | `(type Result :params (T E) …)` | Look past the name for another clause. |
 | `(type Result (T E) …)` | Is that first list a case or a parameter list? |
-| `Result<T,E>` | A reader that sees a single name needs another grammar inside it. |
+| `(type Result<T,E> …)` | A reader that sees a single name needs another grammar inside it. |
+
+There is a real attraction to the second spelling. You can imagine
+`(type SortedSet :params (T) :where (…) …)` growing one clause at a
+time. We'll come back to that possibility when we discuss constraints.
 
 The same economy explains typed `bind`. We could imagine
 `(the (:Option :Customer) Option:None)`, but `the` can already be somebody's
 function. `(inst Option:None :Customer)` asks you to learn a new operation.
-`(Result:Ok 42 :string)` mixes a type argument into a list of values and
+`(Result:Ok alice :LookupError)` mixes a type argument into a list of values and
 leaves you to remember which slot it fills. In the binding, all the type
 arguments appear together in declaration order.
+
+Where does the extra name cost us something? In the call to
+`inspect-value` above. General expression ascription would let us say
+`(inspect-value (the (:Option :Customer) Option:None))` without naming
+the value at all. That's a good reason to keep the idea around if we
+find ourselves inventing a lot of names just to use them once.
+
+Here's the whole convention on one card. The last two lines are
+fragments of a function signature.
+
+```lisp,skip
+(type (Result T E) (Ok :T value) (Err :E error))
+(bind (:Result :number :string) answer (Result:Ok 42))
+:args ((:Result :number :string) outcome)
+:returns (:Result :number :string)
+```
 
 [Now let's read a configuration file.](8b-config-results.html)
