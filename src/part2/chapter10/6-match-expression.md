@@ -77,6 +77,39 @@ owner family. For aliases, host objects, or other subjects outside that proof,
 include an explicit fallback rather than assuming the same closed-domain
 analysis.
 
+### A match inside a local `let`
+
+Surface `let` keeps related names inside one computation. Its bindings run in
+order, so a later initializer can use an earlier one. A `match` in the body
+selects the qualified constructor and binds that case's payload.
+
+```lisp
+(import "@lykn/consl" consl)
+
+(type Delivery
+  (Collected :string parcel-code)
+  (Shipped :string parcel-code))
+
+(let (parcel-code "PKG-2048"
+      delivery (Delivery:Shipped parcel-code))
+  (consl:log
+    (match delivery
+      ((Delivery:Collected code) (template "Collected: " code))
+      ((Delivery:Shipped code) (template "Shipped: " code)))))
+```
+
+It logs `Shipped: PKG-2048`. The second binding uses the first to construct a
+`Shipped` delivery. The match selects that case and gives its payload the local
+name `code`. Change only the initializer to
+`(Delivery:Collected parcel-code)`. The output becomes `Collected: PKG-2048`,
+with the same parcel code.
+
+Both cases are listed, so this locally constructed example needs no fallback.
+The current native closed-family check recognizes a fresh fielded constructor
+as the match subject. It does not yet follow a name introduced by `let`. Keep
+an explicit fallback when a let-bound subject can contain a value outside the
+cases you handle.
+
 ### Why This Matters
 
 JavaScript has no built-in expression-level multi-way dispatch. `match` lets a
