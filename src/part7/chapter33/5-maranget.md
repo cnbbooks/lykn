@@ -9,14 +9,17 @@ clause.
 
 ### For `match` Coverage
 
-For a subject whose fresh local constructor and complete owner family have been
-proved, the native checker asks whether each declared owner case is useful
-against the unguarded rows. A missing case becomes a diagnostic at the match
-site. Guards and literal or structural payload constraints do not provide
-whole-case coverage. Subjects outside that proof retain the existing native
-root-match checks; this chapter does not promise exhaustive analysis of every
-expression. Chapter 10's exhaustiveness section describes the bounds and
-fallback practice in more detail.
+For a subject whose local qualified constructor and complete owner family have
+been proved, the native checker asks whether each declared owner case is useful
+against the unguarded rows. The proof can follow supported immutable aliases,
+qualified singleton values, and same-owner normal alternatives. A missing case
+becomes a diagnostic at the match site. Guards and literal or structural
+payload constraints do not provide whole-case coverage. Subjects outside that
+proof retain the existing native root-match checks; this chapter does not
+promise exhaustive analysis of every expression. The JavaScript analyzer uses
+different machinery but enforces this same bounded qualified-family rule.
+Chapter 10's exhaustiveness section describes the source boundary and fallback
+practice in more detail.
 
 ### For `func` Overlap Detection
 

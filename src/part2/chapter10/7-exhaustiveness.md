@@ -1,8 +1,8 @@
 ## Exhaustiveness: A Bounded Safety Check
 
-The native compiler reports a missing case when it can prove that a match
-subject comes from a local qualified ADT value and can resolve that value's
-owner to every case in its complete local family. The value can come from a
+The native compiler and strict JavaScript `lykn(source)` report missing cases
+when they prove that a match subject comes from a local qualified ADT value
+and resolve its owner to the complete declared family. The value can come from a
 fielded constructor call or from a zero-field case written as a value. The
 proof follows supported immutable local bindings, including a simple `bind`,
 sequential grouped `bind`, scoped `let`, and transitive value aliases. In
@@ -15,15 +15,14 @@ both `Delivery` cases even if `named` refers to a `Shipped` delivery. The
 compiler follows that local name back to the constructor. It does not infer
 the subject from a variable name or guess from the constructors in the arms.
 
-The native CLI checks supported aliases for missing family cases. The current
-JavaScript compiler API, `lykn(source)`, does not perform this static alias
-coverage check. It can emit the match and retain its defensive runtime throw,
-so a value from an omitted case can still fail at runtime. Use native
-`lykn check` to catch the missing case before running the program.
+Both compiler routes check supported aliases for missing family cases. Their
+diagnostics name the same missing case, though the JavaScript API includes the
+qualified owner in its message. Use native `lykn check` for the native CLI
+diagnostic before running the program.
 
-This native-only diagnostic specimen leaves out `Collected`:
+This diagnostic specimen leaves out `Collected`:
 
-```text
+```lisp,compile-fail
 (type Delivery
   (Collected :string parcel-code)
   (Shipped :string parcel-code))
@@ -36,10 +35,13 @@ This native-only diagnostic specimen leaves out `Collected`:
     ((Delivery:Shipped code) code)))
 ```
 
-The native `lykn check`, `lykn compile`, and
-`lykn compile --strip-assertions` commands all reject the incomplete alias
-with `non-exhaustive match: missing '(Collected _)'`. Assertion stripping does
-not disable this semantic check. Add the omitted arm to make the source valid.
+Native `lykn check`, `lykn compile`, and
+`lykn compile --strip-assertions` reject with
+`non-exhaustive match: missing '(Collected _)'`. Strict JavaScript
+`lykn(source)` rejects with
+`non-exhaustive match: missing '(Delivery:Collected _)'`.
+Assertion stripping does not disable this semantic check. Add the omitted arm
+to make the source valid.
 This complete version can be run as written:
 
 ```lisp,run
@@ -159,12 +161,14 @@ covers its whole family. Copying the old object or adding a type annotation
 would not do either job.
 
 If you remove the `Reading:Missing` row from the last match, native
-`lykn check` reports `non-exhaustive match: missing 'Missing'`. The fresh
-constructor establishes the family, so the match still covers every case in
-that family. This is a native-only diagnostic specimen until the JavaScript
-compiler applies the same local-family check:
+`lykn check` reports `non-exhaustive match: missing 'Missing'`. Strict
+JavaScript `lykn(source)` reports
+`non-exhaustive match: missing '(Reading:Missing)'`.
+The fresh constructor establishes the `Reading` family, so a match on `fresh`
+must cover both `Value` and `Missing`. The specimen below omits `Missing` and
+fails that requirement:
 
-```text
+```lisp,compile-fail
 (type Reading (Value :number amount) Missing)
 (bind fresh (Reading:Value 41))
 (match fresh
@@ -221,10 +225,10 @@ because the other owner's `Missing` value has a different identity. Each match
 lists its own owner's complete family. The matches come before the identity
 checks because calls that receive a value can let it escape the local proof.
 
-This native-only diagnostic omits the fielded sibling even though `reading`
+This diagnostic omits the fielded sibling even though `reading`
 is the singleton. The compiler still requires the full `Reading` family:
 
-```text
+```lisp,compile-fail
 (type Reading (Value :number amount) Missing)
 (bind family Reading
       none family:Missing
@@ -236,14 +240,15 @@ is the singleton. The compiler still requires the full `Reading` family:
 
 Native `lykn check`, `lykn compile`, and
 `lykn compile --strip-assertions` report
-`non-exhaustive match: missing '(Value _)'`. Stripping runtime assertions does
-not turn off this static family check.
+`non-exhaustive match: missing '(Value _)'`. Strict JavaScript `lykn(source)`
+reports `non-exhaustive match: missing '(Reading:Value _)'`. Stripping runtime
+assertions does not turn off this static family check.
 
-This native-only diagnostic pairs a `Record` subject with a same-spelled
+This diagnostic pairs a `Record` subject with a same-spelled
 `Reading` case. The compiler rejects the owner mismatch; a wildcard fallback
 does not make a pattern from another family belong to `Record`:
 
-```text
+```lisp,compile-fail
 (type Reading (Value :number amount) Missing)
 (type Record (Value :string id) Missing)
 (bind record-end Record:Missing)
@@ -255,8 +260,9 @@ does not make a pattern from another family belong to `Record`:
 Native `lykn check`, `lykn compile`, and
 `lykn compile --strip-assertions` report
 `constructor 'Missing' belongs to a different type; expected a constructor from 'Record'`.
-The current JavaScript compiler API, `lykn(source)`, does not yet apply this
-static singleton-origin check.
+Strict JavaScript `lykn(source)` reports
+`constructor 'Missing' belongs to a different type; expected a constructor from 'Record'`.
+A wildcard does not suppress the owner mismatch in either route.
 
 ### Conditional results keep the family
 
@@ -307,11 +313,11 @@ family:
 It logs `outside Delivery`. The selected owner is not a single local family,
 so the fallback remains part of the source.
 
-This native-only diagnostic uses an expression-position `if` with two
+This diagnostic uses an expression-position `if` with two
 possible `Delivery` results. The match handles only `Shipped`, so it omits
 both `Collected` and the `Waiting` singleton:
 
-```text
+```lisp,compile-fail
 (type Delivery
   (Collected :string parcel-code)
   (Shipped :string parcel-code)
@@ -327,14 +333,16 @@ both `Collected` and the `Waiting` singleton:
 
 Native `lykn check`, `lykn compile`, and
 `lykn compile --strip-assertions` report both `Collected` and `Waiting` as
-missing. Even with the literal `true` test, both source branches contribute
-to the choice.
+missing. Strict JavaScript `lykn(source)` reports
+`non-exhaustive match: missing '(Delivery:Collected _)', '(Delivery:Waiting)'`.
+Even with the literal `true` test, both source branches contribute to the
+choice.
 
 This expression-position diagnostic has one returning branch and one branch
 that throws. The thrown path cannot reach the later match, but the match still
 needs the complete `Delivery` family:
 
-```text
+```lisp,compile-fail
 (type Delivery
   (Collected :string parcel-code)
   (Shipped :string parcel-code)
@@ -352,8 +360,10 @@ needs the complete `Delivery` family:
 
 Native `lykn check`, `lykn compile`, and
 `lykn compile --strip-assertions` report the omitted `Collected` and `Waiting`
-cases. The current JavaScript compiler API, `lykn(source)`, does not yet apply
-these static conditional-join checks.
+cases. Strict JavaScript `lykn(source)` reports
+`non-exhaustive match: missing '(Delivery:Collected _)', '(Delivery:Waiting)'`.
+The throwing path does not add another normal result, but the surviving
+`Shipped` path still requires the complete family.
 
 **Guards make clauses partial.** A guarded row does not count toward coverage,
 even when its guard is the literal `true`. The checker treats guarded rows
@@ -393,7 +403,8 @@ suggestion: add an unguarded wildcard `_` or binding clause
 
 The same source is rejected by `lykn check`, `lykn compile`, and
 `lykn compile --strip-assertions`. The strip flag does not disable this
-semantic check.
+semantic check. Strict JavaScript `lykn(source)` accepts this direct `:any`
+formal, so keep this separate from the qualified local-family rule above.
 
 A guarded wildcard or binding stays partial, even when its guard is literally
 `true`. This source is still rejected.

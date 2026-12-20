@@ -46,6 +46,14 @@ fielded case as `Outcome:Accepted` in Lykn. The zero-field case is a value,
 as `Outcome.Accepted(3)` and `Outcome.Rejected`. Each case carries the identity of this `Outcome` declaration. An object
 literal with matching data is still a structural value.
 
+Exporting the `Outcome` namespace makes its constructors available to a
+consumer. It does not, by itself, give a consumer's match a local constructor
+origin for the closed-family check. That check follows qualified values the
+compiler can resolve from the current source, as described in
+[Chapter 10.7](../../part2/chapter10/7-exhaustiveness.html). Treat an outcome
+received from another module or caller as open at that boundary and include a
+fallback unless the value is reconstructed locally under that rule.
+
 Compile the producer, then save the consumer beside it as `consumer.ts`.
 
 ```sh

@@ -45,10 +45,10 @@ the match supplies the function result. No captured value is needed to
 establish that subject.
 
 The full declared family is required even when the initializer selects only
-one case. The native-only diagnostic specimen below handles `Shipped` but
+one case. This diagnostic specimen handles `Shipped` but
 omits `Collected`:
 
-```text
+```lisp,compile-fail
 (type Delivery
   (Collected :string parcel-code)
   (Shipped :string parcel-code))
@@ -66,7 +66,9 @@ Even though this parcel selects `Shipped`, the match still needs the
 to receive a parcel, do you want the compiler to point you back to this match?
 Native `lykn check`, `lykn compile`, and `lykn compile --strip-assertions`
 report `non-exhaustive match: missing '(Collected _)'`. Add that arm to make
-the match valid.
+the match valid. Strict JavaScript `lykn(source)` rejects the same source with
+`non-exhaustive match: missing '(Delivery:Collected _)'`. The docs compile-fail
+fence checks rejection; it does not compare the diagnostic text.
 
 The repository setup and pinned separate-consumer steps are given with the
 first console example in Section 10.3.
@@ -89,7 +91,7 @@ the checks it must preserve:
   returning it; a direct branch `return` is not guaranteed.
 
 Write the source expression normally; these are emitter choices. Coverage is a
-separate analysis question. The native closed-family check follows a resolved
+separate analysis question. The closed-family check follows a resolved
 local ADT value through supported immutable local bindings, including
 sequential grouped `bind`, scoped `let`, and value aliases. The source can be a
 fielded constructor call or a qualified zero-field case value. It checks the

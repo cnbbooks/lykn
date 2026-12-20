@@ -20,11 +20,24 @@ Build the type registry and function signatures.
 
 Check the collected source information before emission.
 
-**Match coverage**: the native checker can prove a closed local ADT family
-when the subject is a fresh fielded constructor call and the compiler can
-resolve its owner and cases. It then checks all unguarded rows against that
-family. Other root matches retain the existing checks; this proof does not
-promise recursive coverage for every nested expression or arbitrary subject.
+**Match coverage**: the native checker can prove a closed local ADT family when
+it can follow a qualified value from its constructor to the match subject. The
+strict JavaScript `lykn(source)` analyzer follows the same bounded rule, though
+it uses different analysis machinery.
+Supported immutable bindings and aliases, qualified zero-field values, and
+normal alternatives from the same owner can preserve that origin. A payload
+write keeps the known owner and case, but it does not prove the payload still
+has its declared type. An unrelated call does not erase an independent local
+origin. Passing the subject to an opaque call, returning it without a proved
+local origin, or capturing it for deferred work leaves that value outside this
+proof. Storing it in a mutable cell expires the alias proof, and a later cell
+read does not establish a local constructor origin. A fresh qualified
+constructor can establish a new origin after the payload has been checked.
+Unknown or mixed-owner alternatives also leave the subject outside this proof.
+For a proved owner, the checker requires the complete family in unguarded rows,
+including siblings not selected by the current value. This does not promise
+recursive coverage for arbitrary nested payloads or open subjects. Chapter
+10.7 explains these origin boundaries with runnable examples.
 
 **Function overlap**: for multi-clause `func` definitions, check whether two
 clauses accept overlapping inputs. This is another consumer of the pattern
