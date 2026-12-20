@@ -61,3 +61,53 @@ The same rule applies inside a try.
   "negative"
   (if (> x 0) "positive" "zero"))
 ```
+
+### Choosing between cases of one family
+
+An expression choice can return different cases from one local data family.
+The three-operand `?` chooses between two values. `if` and `cond` can build
+larger choices, including nested ones. When each possible normal result
+belongs to the same family, a later `match` can check that family's complete
+set of cases.
+
+```lisp
+(import "@lykn/consl" consl)
+
+(type Delivery
+  (Collected :string parcel-code)
+  (Shipped :string parcel-code)
+  Waiting)
+
+(bind parcel-code "PKG-2048"
+      ship-now true
+      dispatch true
+      delayed false
+      hold false
+      first-choice
+        (? ship-now
+          (Delivery:Shipped parcel-code)
+          (Delivery:Collected parcel-code))
+      route
+        (if dispatch
+          (do
+            (consl:log "checking route")
+            (if delayed Delivery:Waiting first-choice))
+          first-choice)
+      selected
+        (cond
+          (hold Delivery:Waiting)
+          (:else route)))
+
+(consl:log
+  (match selected
+    ((Delivery:Collected code) (template "Collected: " code))
+    ((Delivery:Shipped code) (template "Shipped: " code))
+    (Delivery:Waiting "waiting for a parcel")))
+```
+
+It logs `checking route` and `Shipped: PKG-2048`. Change only `ship-now` to
+`false` and the match logs `Collected: PKG-2048`. Set `delayed` or `hold` to
+`true` to choose the `Waiting` singleton. The `?`, nested `if`, and
+`cond` each return cases from `Delivery`, so the match lists all three cases
+including `Collected`, even when this run does not select it. The route effect
+logs a message without receiving or exposing the chosen delivery.

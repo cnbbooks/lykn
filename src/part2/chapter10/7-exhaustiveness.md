@@ -165,6 +165,103 @@ Native `lykn check`, `lykn compile`, and
 The current JavaScript compiler API, `lykn(source)`, does not yet apply this
 static singleton-origin check.
 
+### Conditional results keep the family
+
+When every possible normal result of `?`, `if`, or `cond` belongs to the same
+local owner, a later match keeps that owner's closed-family proof. Branches can
+return different cases, but the condition does not narrow the match to whichever
+case a particular test will choose. The checker considers each source branch,
+even if its test is a literal. Chapter 6's runnable example shows the `?`,
+nested `if`, and `cond` forms together.
+
+A branch that returns another owner's value, a host object, or an ordinary
+open input prevents the join from proving one owner. Include a fallback for
+values from those paths. A call that receives the joined value before the
+match can also let that value escape. Keep the match before such a call, or
+write a fallback for the still-open result. A call in a branch that cannot
+reach the match does not affect the normal path. An explicit `throw` has no
+normal result, so it does not introduce another owner; the remaining
+returning branch still requires every case in its family.
+
+Here the choice can also return `Record:Missing` or `null`. The `Delivery`
+row handles its own singleton, and the wildcard handles values outside that
+family:
+
+```lisp
+(import "@lykn/consl" consl)
+
+(type Delivery
+  (Collected :string parcel-code)
+  (Shipped :string parcel-code)
+  Waiting)
+(type Record
+  (Archived :string id)
+  Missing)
+
+(bind use-record true
+      use-open false
+      selected
+        (if use-record
+          Record:Missing
+          (if use-open null Delivery:Waiting)))
+
+(consl:log
+  (match selected
+    (Delivery:Waiting "waiting for a parcel")
+    (_ "outside Delivery")))
+```
+
+It logs `outside Delivery`. The selected owner is not a single local family,
+so the fallback remains part of the source.
+
+This native-only diagnostic uses an expression-position `if` with two
+possible `Delivery` results. The match handles only `Shipped`, so it omits
+both `Collected` and the `Waiting` singleton:
+
+```text
+(type Delivery
+  (Collected :string parcel-code)
+  (Shipped :string parcel-code)
+  Waiting)
+(bind selected
+  (if true
+    (Delivery:Shipped "PKG-2048")
+    Delivery:Waiting))
+(bind label
+  (match selected
+    ((Delivery:Shipped code) (template "Shipped: " code))))
+```
+
+Native `lykn check`, `lykn compile`, and
+`lykn compile --strip-assertions` report both `Collected` and `Waiting` as
+missing. Even with the literal `true` test, both source branches contribute
+to the choice.
+
+This expression-position diagnostic has one returning branch and one branch
+that throws. The thrown path cannot reach the later match, but the match still
+needs the complete `Delivery` family:
+
+```text
+(type Delivery
+  (Collected :string parcel-code)
+  (Shipped :string parcel-code)
+  Waiting)
+(func describe :args (:boolean ship-now) :returns :string :body
+  (bind selected
+    (if ship-now
+      (Delivery:Shipped "PKG-2048")
+      (throw (new Error "shipment stopped"))))
+  (bind label
+    (match selected
+      ((Delivery:Shipped code) code)))
+  label)
+```
+
+Native `lykn check`, `lykn compile`, and
+`lykn compile --strip-assertions` report the omitted `Collected` and `Waiting`
+cases. The current JavaScript compiler API, `lykn(source)`, does not yet apply
+these static conditional-join checks.
+
 **Guards make clauses partial.** A guarded row does not count toward coverage,
 even when its guard is the literal `true`. The checker treats guarded rows
 conservatively rather than evaluating guards for the coverage matrix, so keep

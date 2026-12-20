@@ -98,6 +98,12 @@ case. Host objects and subjects whose local origin cannot be proved remain
 outside that closed-family proof, so include an explicit fallback when those
 values may reach the match.
 
+Conditional expressions can produce match subjects too. [Chapter 6's
+Delivery example](../chapter6/5-conditional.html#choosing-between-cases-of-one-family)
+joins a three-operand `?`, nested `if`, and `cond`. Every branch can return a
+different `Delivery` case, including its zero-field `Waiting` value, while the
+match still checks the whole family.
+
 ### A match inside a local `let`
 
 Surface `let` keeps related names inside one computation. Its bindings run in
