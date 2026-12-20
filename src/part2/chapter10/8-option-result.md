@@ -1,71 +1,58 @@
-## `Option` and `Result`: The Prelude Types
+## Two Questions for `Option` and `Result`
 
-`Option` and `Result` are defined in `lykn/core` and auto-imported into every module. No explicit `import` needed — they're available from the first line.
+Did we find one? Did the operation succeed? Let's give each question
+its own type. We'll declare the cases locally. The current compiler
+knows some prelude names during analysis, but that doesn't put a
+constructor called `Some` in the running program.
 
 ### `Option` Replaces Nullable Values
 
-```lisp
+```lisp,run
+(type Option (Some :string name) None)
+(bind users (new Map))
+(users:set "abc" "Alice")
+
 (func find-user
   :args (:string id)
-  :returns :any
+  :returns :Option
   :body
-  (bind user (db:get id))
-  (if user (Some user) None))
-```
-
-The caller must handle both cases:
-
-```lisp
-(import "@lykn/consl" consl)
+  (if (users:has id) (Option:Some (users:get id)) Option:None))
 
 (match (find-user "abc")
-  ((Some user) (greet user))
-  (None (consl:log "not found")))
+  ((Option:Some name) (console:log (template "Hello, " name)))
+  (Option:None (console:log "not found")))
 ```
 
-No truthiness ambiguity. `(Some 0)` is a valid `Some` — zero is a value, not an absence. `(Some "")` is a valid `Some` — an empty string is a value, not nothing. The `None` case is the *only* case that means "no value."
+Try an empty name. The map still has that key, so the lookup returns
+`(Option:Some "")`. Try a missing key and we get `Option:None`.
 
 ### `Result` Replaces Try/Catch for Expected Failures
 
-```lisp
+```lisp,run
+(type Result (Ok :number port) (Err :string reason))
 (func parse-port
   :args (:string input)
-  :returns :any
+  :returns :Result
   :body
   (bind port (Number input))
-  (if (Number:is-NaN port)
-    (Err "not a number")
-    (Ok port)))
-```
-
-The caller handles success and failure explicitly:
-
-```lisp
-(import "@lykn/consl" consl)
+  (if (and (Number:is-integer port) (> port 0) (<= port 65535))
+    (Result:Ok port)
+    (Result:Err "Expected a port from 1 to 65535")))
 
 (match (parse-port "8080")
-  ((Ok p) (consl:log "port:" p))
-  ((Err e) (consl:log "error:" e)))
+  ((Result:Ok p) (console:log "port" p))
+  ((Result:Err e) (console:log "error" e)))
 ```
 
-No catch-everything problem. `Ok` means the operation succeeded. `Err` means it failed in an expected way. If something *unexpected* happens — a bug, a null dereference, resource exhaustion — that's still an exception. `Result` is for failures you can enumerate; exceptions are for failures you can't.
+Try `"70000"`. The caller gets a reason it can show the person editing
+the configuration. Both cases take the normal route back to the caller.
+An exception would unwind the stack until it reached a handler. You get
+to decide which failures belong in your function's contract. Here we've
+made an invalid port an ordinary outcome that the caller can handle.
 
-### The Distinction
+### A question the value can't answer
 
-**Exceptions** are for *unexpected* failures — bugs, runtime errors, resource exhaustion. They unwind the stack. They're caught by `try`/`catch`. You don't enumerate them because you can't predict them.
-
-**`Result`** is for *expected* failures — invalid input, file not found, authentication failed. They flow through normal returns. You handle them with `match`. You enumerate them because they're part of the function's contract.
-
-This is a Rust pattern that Lykn adopts. It's a design opinion, not a universal truth. But it pays off: when `Result` handles the expected cases, `try`/`catch` only catches genuine bugs — and catching bugs is what `try`/`catch` was designed for.
-
-### Blessed Types
-
-The compiler recognizes `Option` and `Result` by their prelude definitions and provides enhanced error messages. If you forget to handle `None`, the error says:
-
-```
-non-exhaustive match on Option — missing None
-```
-
-Not the generic "missing variant" — the specific type and the specific variant you forgot. This is a small thing, but in a large codebase, specific errors save hours.
-
-For quick `Option`/`Result` unwrapping without a full `match`, see `if-let` and `when-let` in Chapter 13.
+What can an `Ok` tell us about an error that never happened? Try the
+[parameterized types preview](8a-parametric-types.md). It starts from
+explicit local declarations and follows a configuration file and a web
+request through the cases.

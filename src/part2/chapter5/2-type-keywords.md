@@ -104,3 +104,9 @@ Lykn's type keywords check values at boundaries. They do not perform type infere
 This is intentional. Gao et al.'s research found that type systems — both Flow and TypeScript — catch exactly 15% of real JavaScript bugs. The other 85% are specification errors, logic errors, and async issues that no type system can reach. Lykn's boundary checks target the most cost-effective 15% — the bugs caused by wrong types crossing function boundaries — with zero production overhead and zero annotation burden beyond what you'd document anyway.
 
 A full type system is on the roadmap (gradual typing with Coalton-style inference). For now, type keywords are the right tool: lightweight, zero-cost in production, and sufficient to catch the class of bugs they're designed for.
+
+What if you know a lookup can come back empty, but you also want to
+remember *what you were looking for*? The Chapter 10 design preview,
+[What Does a Missing Customer Weigh?](../chapter10/8a-parametric-types.md),
+starts with a typed `bind` you can run today and follows that question
+into parameterized types.

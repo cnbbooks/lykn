@@ -124,6 +124,11 @@
     * [match Is an Expression](part2/chapter10/6-match-expression.md)
     * [Exhaustiveness](part2/chapter10/7-exhaustiveness.md)
     * [Option and Result](part2/chapter10/8-option-result.md)
+    * [Preview — What Does a Missing Customer Weigh?](part2/chapter10/8a-parametric-types.md)
+    * [Preview — The Field That Wasn't There](part2/chapter10/8b-config-results.md)
+    * [Preview — Did We Ask? Did It Work? Was It There?](part2/chapter10/8c-remote-data.md)
+    * [Preview — A Promise About Two Places at Once](part2/chapter10/8d-callable-relationships.md)
+    * [Future Design — When “Any T” Is Too Generous](part2/chapter10/8e-future-constraints.md)
     * [What Do You Mean, a Some or a None?](part2/chapter10/9-closing.md)
 
 --------------------
