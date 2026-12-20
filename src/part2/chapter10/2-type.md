@@ -75,7 +75,7 @@ Several things are worth noticing in that output:
 
 **Named fields.** `{ tag: "Circle", radius: 5 }` is debuggable — `console.log` shows the field names. Not `{ tag: "Circle", _0: 5 }`.
 
-**Zero-field constructors are constant objects.** `Point` is `{ tag: "Point" }`, not a function. The tag is always present — `match` always checks `.tag`, regardless of how many fields the variant has.
+**A zero-field case is a singleton value.** `Point` is already the value `{ tag: "Point" }`, not a constructor function that needs calling. In strict qualified source, `Shape:Point` names that frozen value directly. A fielded case such as `Shape:Circle` names a constructor function, so `(Shape:Circle 5)` creates a value. `(Shape:Point)` is a call and is rejected because `Point` has no fields. The tag is always present — `match` checks it regardless of how many fields the case has.
 
 **All fields require type annotations.** `:any` is the explicit opt-out. Same convention as `func` parameters and `fn` params — if you declare a type, it's enforced.
 

@@ -1,12 +1,13 @@
 ## Exhaustiveness: A Bounded Safety Check
 
 The native compiler reports a missing case when it can prove that a match
-subject comes from a local fielded constructor and can resolve that constructor
-to all cases in its complete local ADT family. The proof follows supported
-immutable local bindings, including a simple `bind`, sequential grouped
-`bind`, scoped `let`, and transitive value aliases. In every case, the match
-must cover the whole owner family with unguarded rows or include an explicit
-fallback.
+subject comes from a local qualified ADT value and can resolve that value's
+owner to every case in its complete local family. The value can come from a
+fielded constructor call or from a zero-field case written as a value. The
+proof follows supported immutable local bindings, including a simple `bind`,
+sequential grouped `bind`, scoped `let`, and transitive value aliases. In
+every case, the match must cover the whole owner family with unguarded rows or
+include an explicit fallback.
 
 An alias preserves the value's local origin. It does not narrow the value to
 the case seen in its initializer. For example, a match on `named` still needs
@@ -73,9 +74,96 @@ and does not by itself show where a match subject came from. A foreign,
 shadowed, imported, mutable, captured, escaped, or arbitrary value is not
 proved to be a local ADT value just because its arms mention familiar
 constructors. The native compiler follows only local flows it can identify
-and inspect safely. A qualified zero-field value does not establish an origin
-for this proof. A zero-field case still counts as a sibling in a proved
-fielded constructor's family. Mixed-origin joins also fall outside this proof.
+and inspect safely. A qualified zero-field value can establish an origin for
+its own owner. Its sibling cases still count toward complete-family coverage.
+Mixed-origin joins also fall outside this proof.
+
+**A qualified singleton keeps its owner.** A qualified zero-field case is a
+frozen value that can establish the subject's origin, including through
+immutable local aliases. A namespace alias names the type family; it does not
+by itself tell the compiler where a subject came from. The owner is part of
+the identity, so `Reading:Missing` and `Record:Missing` are distinct values
+even though both cases end in `Missing`. A copied object with the same visible
+fields and an unqualified legacy value do not establish the same qualified
+origin.
+
+This complete match follows a named singleton through the local bindings. The
+fielded sibling is still required, even though `reading` is known to be the
+zero-field case:
+
+```lisp
+(import "@lykn/consl" consl)
+
+(type Reading
+  (Value :number amount)
+  Missing)
+(type Record
+  (Value :string id)
+  Missing)
+
+(bind family Reading
+      none family:Missing
+      reading none
+      record-end Record:Missing)
+
+(consl:log
+  (match reading
+    (Reading:Missing "no reading")
+    ((Reading:Value amount) (template "reading " amount))))
+(consl:log
+  (match record-end
+    (Record:Missing "no record")
+    ((Record:Value id) (template "record " id))))
+(consl:log
+  (Object:is-frozen family)
+  (Object:is-frozen none)
+  (Object:is none Reading:Missing)
+  (Object:is none Record:Missing))
+```
+
+It logs `no reading`, `no record`, then `true true true false`. `family` names
+the `Reading` namespace. `none` names its frozen singleton, and `reading` is a
+second immutable alias for that same value. The last comparison is false
+because the other owner's `Missing` value has a different identity. Each match
+lists its own owner's complete family. The matches come before the identity
+checks because calls that receive a value can let it escape the local proof.
+
+This native-only diagnostic omits the fielded sibling even though `reading`
+is the singleton. The compiler still requires the full `Reading` family:
+
+```text
+(type Reading (Value :number amount) Missing)
+(bind family Reading
+      none family:Missing
+      reading none)
+(bind label
+  (match reading
+    (Reading:Missing "no reading")))
+```
+
+Native `lykn check`, `lykn compile`, and
+`lykn compile --strip-assertions` report
+`non-exhaustive match: missing '(Value _)'`. Stripping runtime assertions does
+not turn off this static family check.
+
+This native-only diagnostic pairs a `Record` subject with a same-spelled
+`Reading` case. The compiler rejects the owner mismatch; a wildcard fallback
+does not make a pattern from another family belong to `Record`:
+
+```text
+(type Reading (Value :number amount) Missing)
+(type Record (Value :string id) Missing)
+(bind record-end Record:Missing)
+(match record-end
+  (Reading:Missing "not a Reading")
+  (_ "fallback"))
+```
+
+Native `lykn check`, `lykn compile`, and
+`lykn compile --strip-assertions` report
+`constructor 'Missing' belongs to a different type; expected a constructor from 'Record'`.
+The current JavaScript compiler API, `lykn(source)`, does not yet apply this
+static singleton-origin check.
 
 **Guards make clauses partial.** A guarded row does not count toward coverage,
 even when its guard is the literal `true`. The checker treats guarded rows

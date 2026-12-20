@@ -90,8 +90,9 @@ the checks it must preserve:
 
 Write the source expression normally; these are emitter choices. Coverage is a
 separate analysis question. The native closed-family check follows a resolved
-local fielded constructor through supported immutable local bindings, including
-sequential grouped `bind`, scoped `let`, and value aliases. It checks the
+local ADT value through supported immutable local bindings, including
+sequential grouped `bind`, scoped `let`, and value aliases. The source can be a
+fielded constructor call or a qualified zero-field case value. It checks the
 constructor's whole declared family, even when the initializer selects one
 case. Host objects and subjects whose local origin cannot be proved remain
 outside that closed-family proof, so include an explicit fallback when those
@@ -126,7 +127,8 @@ with the same parcel code.
 
 Both cases are listed, so this locally constructed example needs no fallback.
 The native check follows this local `let` binding to its fielded constructor
-and verifies the complete `Delivery` family. A fallback is still useful when a
+and verifies the complete `Delivery` family. Section 10.7 shows how the same
+proof starts from a qualified zero-field value. A fallback is still useful when a
 subject can arrive through a route outside the proof or when the match is
 intentionally partial.
 
