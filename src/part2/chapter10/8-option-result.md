@@ -41,11 +41,40 @@ Read the first line aloud. “An Option of T.” The head introduces `T`.
 The field uses it as `:T`, in exactly the place where we wrote `:number`.
 `None` doesn't mention `T` at all. It still belongs to the family.
 
-> **What you can try today.** Save each declaration example in its own
-> file and run `lykn check`. A file that declares a parameterized family
-> currently accepts only top-level type declarations. The compiler checks
-> their relationships and emits no constructors for those families yet.
-> Use the concrete programs here to run the examples that create values.
+### Which kind of absence?
+
+The `Some` case carries a clue. Here `0` tells the checker that
+`T` is `:number`. The `None` case carries no clue. Put the type
+before the binding name, in the same position as `:number` in
+`(bind :number grams 0)`.
+
+```lisp,run
+(type (Option T) (Some :T value) None)
+
+(bind present (Option:Some 0))
+(bind (:Option :number) missing-weight Option:None)
+(bind (:Option :string) missing-name Option:None)
+
+(console:log present:value)
+(console:log missing-weight:tag missing-name:tag)
+(console:log (= missing-weight missing-name))
+```
+
+The program prints `0`, then `None None`, then `true`. The two
+bindings answer different questions. At runtime the empty case has no
+fields, so both use the same singleton. Type arguments are checked in
+the source and erased in JavaScript.
+
+Try giving the empty case its own file without an expected type.
+
+```lisp,skip
+(type (Option T) (Some :T value) None)
+(bind missing Option:None)
+```
+
+`lykn check` stops at the initializer. It can identify `Option`, but
+it still needs a type for `T`. A later use comes too late to fill that
+slot. Supply an applied type at the binding where you create the value.
 
 ### Two questions, two slots
 
@@ -84,6 +113,45 @@ error. Keep a single field and supply both arguments.
 (type (Lookup A) (Reply (:Result :A :string) answer))
 ```
 
+### A successful request still has an error type
+
+A REST server has just returned a parcel's weight. The success payload
+gives us `:number`. Can the checker tell what a failed request would
+have returned?
+
+```lisp,skip
+(type (Result T E) (Ok :T value) (Err :E error))
+(bind answer (Result:Ok 42))
+```
+
+It can solve `T`. There's no evidence for `E`. Write an annotation
+that describes the whole response, including the path this request
+didn't take.
+
+```lisp,run
+(type (Result T E) (Ok :T value) (Err :E error))
+
+(bind (:Result :number :string) answer (Result:Ok 42))
+(bind (:Result :number :string) offline (Result:Err "server unavailable"))
+(console:log answer:tag answer:value)
+(console:log offline:tag offline:error)
+```
+
+That prints `Ok 42` and `Err server unavailable`. Read each
+binding as **type, name, initializer**. The leading colon in
+`(:Result :number :string)` introduces a type application. The
+colon in `Result:Ok` selects a constructor from the owner.
+
+Now change just the value inside `Ok`.
+
+```lisp,skip
+(type (Result T E) (Ok :T value) (Err :E error))
+(bind (:Result :number :string) answer (Result:Ok "42"))
+```
+
+The annotation tells the checker to expect a number, so the initializer
+fails. An annotation checks the value. It performs no conversion.
+
 ### Which T?
 
 The two `T`s in `Option` and `Result` belong to different declarations.
@@ -121,7 +189,83 @@ arguments with the original slots. It never has to unroll the list.
 Changing the argument on the way round, swapping two slots or making
 two families depend on one another falls outside this rule.
 
-### When you need a value
+### A type can come from two paths
+
+A request handler has two normal ways to finish. `Ok` carries a
+number when a weight was recorded. `Err` carries a string when the
+lookup failed.
+
+```lisp,run
+(type (Result T E) (Ok :T value) (Err :E error))
+
+(bind recorded (= 1 1))
+(bind reply
+  (if recorded
+    (Result:Ok 42)
+    (Result:Err "weight unavailable")))
+(console:log reply:tag)
+```
+
+The two sides provide different clues. `Ok` fills the success slot
+and `Err` fills the error slot. Together the branches give `reply`
+the type `(:Result :number :string)`. Make `recorded` false to
+see the `Err` case.
+
+If the second branch throws, its message belongs to an exception.
+That branch supplies no result. The initializer has the same missing
+error type as a lone `Result:Ok 42`. A complete typed binding can
+still supply that type.
+
+### Pass the expected type inside
+
+A parcel inspection can itself find no measurement. A successful
+response can carry an empty value. The success argument of `Result`
+is itself a complete type.
+
+```lisp,run
+(type (Option T) (Some :T value) None)
+(type (Result T E) (Ok :T value) (Err :E error))
+
+(bind (:Result (:Option :number) :string) reply
+  (Result:Ok Option:None))
+(console:log reply:tag)
+```
+
+The annotation gives the outer `Ok` an expected success type.
+Following it inward gives `Option:None` the expected type
+`(:Option :number)`. The error slot, `:string`, belongs to
+`Result`. The empty option answers a question about a number.
+
+### A local function can supply context too
+
+A measurement function promises an option of a number. The return
+annotation supplies that type even when its body returns the empty case.
+A typed parameter can do the same job at a direct call.
+
+```lisp,run
+(type (Option T) (Some :T value) None)
+
+(func missing-weight
+  :args ()
+  :returns (:Option :number)
+  :body Option:None)
+
+(func show-status
+  :args ((:Option :number) reading)
+  :body (console:log reading:tag))
+
+(bind missing (missing-weight))
+(console:log missing:tag)
+(show-status Option:None)
+```
+
+Both lines print `None`. In the first function, the expected type
+flows from `:returns` into the body. In the call to `show-status`,
+it flows from the parameter into the argument. Try replacing the last
+argument with `(Option:Some "unknown")`. The call supplies a string
+where the parameter requires a number.
+
+### Put a concrete result to work
 
 Here's a runnable, concrete `Result` for a shipping desk. Try both inputs.
 

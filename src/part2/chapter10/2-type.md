@@ -96,9 +96,10 @@ the choice of type should apply to both?
 ```
 
 The head introduces one type parameter. Both fields refer to the same
-slot. Try `lykn check` on this declaration by itself. This first step
-checks the declaration only. [Section 10.8](8-option-result.html) shows
-how to nest types, read errors and run the concrete examples.
+slot. Try `lykn check` on this declaration by itself.
+[Section 10.8](8-option-result.html) shows how a constructor can infer
+the slot from its fields and how a typed binding can supply missing
+arguments.
 
 ### What does the function return?
 
