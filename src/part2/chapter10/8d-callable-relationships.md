@@ -217,8 +217,9 @@ input type.
 (bind same-customer (map-result customer identity))
 ```
 
-The first use of `identity` copies a number. The second copies a customer.
-Each caller chooses once. This is a **higher-order** function, a function
+The first use of `identity` returns the number unchanged. The second
+returns the very same customer object. No cloning is involved.
+Each caller chooses once. Here `map-result` is a **higher-order** function, a function
 that takes another function, and rank one handles it beautifully.
 
 Now give one callback to a function we'll call `use-twice`. Imagine these
