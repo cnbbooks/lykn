@@ -128,6 +128,7 @@
     * [Preview — The Field That Wasn't There](part2/chapter10/8b-config-results.md)
     * [Preview — Did We Ask? Did It Work? Was It There?](part2/chapter10/8c-remote-data.md)
     * [Preview — A Promise About Two Places at Once](part2/chapter10/8d-callable-relationships.md)
+    * [What Stayed Put?](part2/chapter10/8da-what-stays-put.md)
     * [Future Design — When “Any T” Is Too Generous](part2/chapter10/8e-future-constraints.md)
     * [What Do You Mean, a Some or a None?](part2/chapter10/9-closing.md)
 

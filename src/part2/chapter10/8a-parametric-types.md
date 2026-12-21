@@ -10,8 +10,8 @@ you that. The question you asked did.
 
 > **Design preview.** The first two examples run on the current compiler.
 > The remaining examples explore the agreed design for parameterized
-> data types. Later sections try out possible function and constraint
-> syntax. Those forms are waiting for compiler support. We declare our
+> data types. Later sections cover the agreed function design and a
+> speculative constraint syntax. Generic forms await compiler support. We declare our
 > own types here, so there's no dependency on an implicit prelude.
 
 ### Change one thing
