@@ -81,7 +81,24 @@ Several things are worth noticing in that output:
 
 **Construction-time validation.** Checked native compilation makes `Circle("not a number")` throw `TypeError` when the constructor runs. The explicit `lykn compile --strip-assertions` option removes this runtime field check. That check runs at construction; it does not freeze the object's fields. Another alias can still change a payload later. Chapter 14.4 shows how to validate a payload after such a write.
 
-**Constructors are values.** `Some` is a regular function. You can pass it to `map`: `(items:map Some)` wraps every element in `Some`. Constructors compose like any other function.
+**Constructors are values.** With the concrete `Option` above, you can
+pass `Option:Some` to `map`. The expression `(items:map Option:Some)` wraps
+every element in `Some`.
+
+### When two fields must agree
+
+Suppose a parcel has a recorded weight and a new measurement. Writing
+`:any` twice leaves the two fields independent. How would you say that
+the choice of type should apply to both?
+
+```lisp,run
+(type (Change T) (Revised :T before :T after))
+```
+
+The head introduces one type parameter. Both fields refer to the same
+slot. Try `lykn check` on this declaration by itself. This first step
+checks the declaration only. [Section 10.8](8-option-result.html) shows
+how to nest types, read errors and run the concrete examples.
 
 ### What does the function return?
 

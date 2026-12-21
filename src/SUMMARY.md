@@ -123,7 +123,7 @@
     * [Structural Matching on Plain Objects](part2/chapter10/5-structural.md)
     * [match Is an Expression](part2/chapter10/6-match-expression.md)
     * [Exhaustiveness](part2/chapter10/7-exhaustiveness.md)
-    * [Option and Result](part2/chapter10/8-option-result.md)
+    * [Option, Result and Type Parameters](part2/chapter10/8-option-result.md)
     * [What Do You Mean, a Some or a None?](part2/chapter10/9-closing.md)
 
 --------------------
