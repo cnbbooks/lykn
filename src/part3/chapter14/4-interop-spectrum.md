@@ -22,8 +22,9 @@ Wrapping class-based libraries. DOM manipulation with direct property assignment
 ### A reference can change through an alias
 
 JavaScript passes object references to functions. `bind` prevents rebinding a
-name, but it does not make the object deeply immutable. This function receives
-the same `Reading` object as its caller and changes one payload field:
+name. Whether the object can change depends on the value the producer made.
+This example uses the ordinary writable producer. The function receives the
+same `Reading` object as its caller and changes one payload field.
 
 ```lisp,run
 (import "@lykn/consl" consl)
@@ -88,6 +89,73 @@ both builds. It validates the payload before calling `display`; it does not
 prove that an arbitrary object belongs to `Reading` or keep the object from
 changing again. Include a fallback when a value may have come from an open
 route.
+
+### Try a frozen-outer reading
+
+Save this program as `reading.lykn` in a Lykn project. For a standalone
+experiment, create a scratch directory with a `project.json` containing
+`{}` next to the source. The program stores a measurement object inside
+a case. Before running it, consider which operation replaces a field of
+the case and which operation changes the object in that field.
+
+```lisp,run
+(type Reading
+  (Recorded :object measurement)
+  Missing)
+
+(bind measurement (obj :grams 0))
+(bind reading (Reading:Recorded measurement))
+(bind replacement (obj :grams 23))
+
+(console:log "frozen" (Object:is-frozen reading))
+(console:log "replaced" (Reflect:set reading "measurement" replacement))
+
+(set! measurement:grams 17)
+(bind current reading:measurement)
+(console:log "case and shared grams" current:grams measurement:grams)
+
+(bind rebuilt (Reading:Recorded replacement))
+(bind rebuilt-measurement rebuilt:measurement)
+(console:log "same case and rebuilt grams" (= reading rebuilt) rebuilt-measurement:grams)
+```
+
+Run `lykn run reading.lykn` with the ordinary producer. Replacing the
+field succeeds, so updating the original measurement affects only the
+reference you retained.
+
+```text
+frozen false
+replaced true
+case and shared grams 23 17
+same case and rebuilt grams false 23
+```
+
+With a compiler that includes the private producer trial, compile the
+same source to a separate scratch output. The producer selects
+`Reading` by its defining declaration.
+
+```sh
+mkdir -p target/frozen-outer-trial
+lykn compile reading.lykn --adt-producer-profile frozen-outer-v2 \
+  --adt-producer-owner Reading > target/frozen-outer-trial/reading.mjs
+lykn run target/frozen-outer-trial/reading.mjs
+```
+
+```text
+frozen true
+replaced false
+case and shared grams 17 17
+same case and rebuilt grams false 23
+```
+
+The case's field still holds the original measurement. Its `grams`
+changes through the other reference. `Reflect:set` reports whether a
+runtime assignment took effect. A direct Lykn write such as
+`(set! reading:measurement replacement)` is a compile-time error when
+the trial checker can trace `reading` to that frozen producer. Calling
+`Reading:Recorded` with the replacement creates a new case for the new
+measurement. The same outer freeze applies when runtime assertions are
+stripped.
 
 ### The Principle
 

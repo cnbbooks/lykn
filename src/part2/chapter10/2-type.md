@@ -81,6 +81,15 @@ Several things are worth noticing in that output:
 
 **Construction-time validation.** Checked native compilation makes `Circle("not a number")` throw `TypeError` when the constructor runs. The explicit `lykn compile --strip-assertions` option removes this runtime field check. That check runs at construction; it does not freeze the object's fields. Another alias can still change a payload later. Chapter 14.4 shows how to validate a payload after such a write.
 
+**The producer chooses whether a field can be replaced.** The ordinary
+qualified producer leaves a fielded case's payload slots writable. In the
+local frozen-outer trial, a producer explicitly selects one monomorphic
+declaration when compiling it. Its constructors finish the outer record
+and freeze it before returning. The field can hold a reference to a
+measurement object that can still change. To give the case a different
+measurement, call its constructor again. [Try both producer profiles
+with the same reading](../../part3/chapter14/4-interop-spectrum.html#try-a-frozen-outer-reading).
+
 **Constructors are values.** With the concrete `Option` above, you can
 pass `Option:Some` to `map`. The expression `(items:map Option:Some)` wraps
 every element in `Some`.
