@@ -138,10 +138,11 @@ so you can check it in a separate file.
 (console:log reading:degrees)
 ```
 
-`lykn check` rejects the list at `:returns`. That slot takes a type
-keyword. The declaration of `Sample` already tells us that its field
-holds a number. Write `:Reading` to name the family. Even `Reading:Missing`,
-which has no number inside it, belongs to that same family.
+`lykn check` rejects `(:Reading :number)` at `:returns`.
+`Reading` has no type parameters to fill. The declaration of
+`Sample` already tells us that its field holds a number. Write
+`:Reading` to name the family. Even `Reading:Missing`, which has
+no number inside it, belongs to that same family.
 
 This distinction matters when debugging. A malformed annotation stops
 compilation, even with `--strip-assertions`. A well-formed annotation
