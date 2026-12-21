@@ -37,8 +37,9 @@ What happened in between? A whole function ran.
     (+ n 1)))
 ```
 
-This is a deliberate type error. We want the checker to reject the
-string write where it can see it. Now imagine the writer lives in an
+This is a deliberate type error. In the design we're exploring, even
+writing the number 23 into a frozen case would be an error. For the
+moment, imagine an older, writable box and a writer that lives in an
 imported JavaScript function. It still has the alias. Checking that the
 callback returned a number tells us remarkably little about what the
 second read will find.
@@ -232,7 +233,10 @@ allowed to write a string. Through the other we'd still expect to read
 a number. In JavaScript we could end up with `"hello1"`. Widening the
 view of a writable box lets a writer break a reader's promise.
 
-The first design keeps those type arguments fixed in both directions.
+The first design keeps those type arguments fixed in both directions,
+even when we know the outer case is frozen. The example explains why
+the rule matters for writable boxes. Whether we could safely relax it
+for some other boxes is a separate question.
 If we really want a dynamic box, we can make another one.
 
 ```lisp,skip
@@ -252,6 +256,49 @@ Two uses of the same Result declaration can have different type arguments
 and share the same runtime owner. An owner check cannot recover those
 erased arguments. Freezing a field after somebody already wrote a bad
 value just keeps the bad value in place.
+
+### Which end of the wire gets to decide?
+
+> **Design preview.** The plan for new nominal constructors is to
+> freeze the entire outer case before handing it to you. The experiments
+> above show the behaviour of the current compiler, where we had to
+> do the freezing ourselves.
+
+Suppose a weather station library hands you a reading. You'd like to
+attach a note saying “calibrated on Friday”. Could you add a new field
+if you left every existing field alone?
+
+With the planned constructors, **no**. Even an extra field changes the
+shape of the case. Keep the note alongside the reading. If the station
+reports 18 degrees, construct a new reading as we did in experiment
+three. If it sends you a parcel containing a live sensor, expect the
+sensor to keep changing as it did in experiment two.
+
+Now put yourself in the library author's shoes. You still have a
+reference to yesterday's reading. Imagine a customer upgrades their
+application and its new compiler quietly freezes every reading it
+receives. The next time **your** old library tries to update its own
+reading, the write fails. You haven't changed a line of your code.
+
+That's why the promise belongs to the constructor. An older library can
+keep returning writable readings until its author migrates it. Adopting
+the new contract means checking callers for writes, including callers
+that just add notes. Importing the constructor under a shorter name
+doesn't change which promise it makes.
+
+There's one last wrinkle. Imagine two functions called `latest`. One
+returns a reading constructed by the station. The other parses JSON
+from a remote station and promises the same return type in a declaration
+file. Which one can you safely take apart with just `Sample` and `Missing`?
+
+For the first, we need evidence that **every** way out of the function
+produces a member of this particular family. Knowing the station exports
+the right constructor only tells us that the function *could* use it.
+For the second, keep a fallback, validate the incoming data and construct
+a local reading. Freezing the JSON would preserve exactly what arrived,
+including any mistakes.
+
+### Back to the callback
 
 Finally, imagine promising that `map-result` is pure. Its body looks
 innocent. What if its callback updates the thermometer, appends to a log
