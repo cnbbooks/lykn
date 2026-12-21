@@ -38,6 +38,39 @@ function add(a, b) {
 }
 ```
 
+### Where do the parentheses go?
+
+Imagine you've just written `(double 21)`. You know how to call the
+function. How much of that call should you copy into its definition?
+
+It's tempting to put `(double n)` after `func`. Try checking this
+deliberately broken definition in a file of its own.
+
+```lisp,skip
+(func (double n)
+  :args (:number n)
+  :returns :number
+  :body (* 2 n))
+```
+
+The compiler expects a function name where it finds the list
+`(double n)`. Look one line down. The `:args` clause already tells us
+what to call the input and what kind of value it should hold. Leave
+just the name after `func`.
+
+```lisp,run
+(func double
+  :args (:number n)
+  :returns :number
+  :body (* 2 n))
+
+(console:log (double 21))
+```
+
+This prints `42`. Read the two occurrences of `double` aloud. The first
+names the operation. The second applies it to 21. Only the second needs
+a pair of parentheses around the name and its argument.
+
 ### The Clause Structure
 
 Every `func` has a name, followed by keyword-labeled clauses:

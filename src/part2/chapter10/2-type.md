@@ -83,6 +83,53 @@ Several things are worth noticing in that output:
 
 **Constructors are values.** `Some` is a regular function. You can pass it to `map`: `(items:map Some)` wraps every element in `Some`. Constructors compose like any other function.
 
+### What does the function return?
+
+A station sends a temperature of 17 degrees. Should a function that
+packages the reading declare `:returns :number`? Predict what the
+caller gets back before looking at the last line.
+
+```lisp,run
+(type Reading (Sample :number degrees) Missing)
+
+(func measure
+  :args (:number degrees)
+  :returns :Reading
+  :body (Reading:Sample degrees))
+
+(bind reading (measure 17))
+(console:log reading:degrees)
+```
+
+The program prints `17`. Notice the work the caller did to get that
+number. It took the `degrees` field out of the returned case. If we'd
+received a bare number, there would have been no field to read.
+
+Now change just the return annotation. Here is the complete experiment
+so you can check it in a separate file.
+
+```lisp,skip
+(type Reading (Sample :number degrees) Missing)
+
+(func measure
+  :args (:number degrees)
+  :returns (:Reading :number)
+  :body (Reading:Sample degrees))
+
+(bind reading (measure 17))
+(console:log reading:degrees)
+```
+
+`lykn check` rejects the list at `:returns`. That slot takes a type
+keyword. The declaration of `Sample` already tells us that its field
+holds a number. Write `:Reading` to name the family. Even `Reading:Missing`,
+which has no number inside it, belongs to that same family.
+
+This distinction matters when debugging. A malformed annotation stops
+compilation, even with `--strip-assertions`. A well-formed annotation
+and a bad value can instead give you a runtime error in a checked build.
+Let's see what happens when a constructor receives the wrong value.
+
 ### A complete field check
 
 This module imports `@lykn/consl`; use the local-package setup in Chapter 1, *Installing Lykn*, and the [`@lykn/consl` README's local-package instructions](https://github.com/lykn-lang/lykn/blob/425d4c2df79e53575da2cf8b1f9bf7b359b9fb95/lib/consl/README.md#local-package-resolution).
