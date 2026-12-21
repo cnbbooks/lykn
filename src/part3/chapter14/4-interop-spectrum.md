@@ -157,6 +157,11 @@ the trial checker can trace `reading` to that frozen producer. Calling
 measurement. The same outer freeze applies when runtime assertions are
 stripped.
 
+To follow a frozen case into a separate JavaScript or TypeScript module,
+try [the exported producer experiment](../chapter16/6-module-design.html#a-frozen-case-crosses-a-module-boundary).
+It compares the declaration's readonly field with the behavior of the
+actual exported factory.
+
 ### The Principle
 
 Push as much code as possible toward the pure surface end. Use interop for the boundary — the thin layer where Lykn meets the JS world. Keep the interior functional.

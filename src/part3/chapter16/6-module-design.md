@@ -84,6 +84,54 @@ case bindings. Inline `(export (type ...))` remains a compatibility form. Use
 the explicit request for a new producer whose public API is the whole ADT.
 Lykn resolves the type request against the declaration in the same module.
 
+### A frozen case crosses a module boundary
+
+The same `outcome.lykn` can be built with the private frozen-outer
+producer trial. Choose a new output directory for the pair:
+
+```sh
+mkdir -p target/f1-export-trial
+lykn compile outcome.lykn --adt-producer-profile frozen-outer-v2 \
+  --adt-producer-owner Outcome --adt-producer-out-dir target/f1-export-trial/producer
+```
+
+The trial writes `mod.js` and its `mod.d.ts` together in the new
+directory. It also writes a private package manifest that points to both.
+Use the emitted pair when checking a consumer. This example is
+self-contained. If your producer imports other modules, those imports
+must also resolve from the emitted module's location.
+
+```ts
+// @deno-types="./target/f1-export-trial/producer/mod.d.ts"
+import { Outcome } from "./target/f1-export-trial/producer/mod.js";
+
+const before = Outcome.Accepted(3);
+const after = Outcome.Accepted(before.count + 1);
+
+console.log(before.count, after.count, before === after);
+```
+
+Save this as `frozen-consumer.ts` beside `outcome.lykn`. Run
+`deno check frozen-consumer.ts` and then `deno run frozen-consumer.ts`.
+It prints `3 4 false`. The old case still holds 3, and the constructor
+produced a second case with 4.
+
+Try adding `before.count = 4`. The TypeScript checker reports that
+`count` is readonly. A plain JavaScript caller can read the same field.
+Its attempt to replace the field fails at runtime: for example,
+`Reflect.set(before, "count", 4)` returns `false`. A field that holds
+an object still shares that object with other references, as the
+[reading experiment](../chapter14/4-interop-spectrum.html#try-a-frozen-outer-reading)
+shows.
+
+The trial's generated owner and case exports have a v2 prefix. Ordinary
+producers use the v1 names. Application code can keep importing the
+`Outcome` namespace. A forwarding module can rename that binding and
+still expose the same constructor and singleton. Loading an independent
+copy evaluates a new owner. The trial is a local JavaScript and
+TypeScript package exercise. Lykn's trusted imported-owner analysis
+uses its own evidence rules.
+
 ### Keep Import Lists Explicit
 
 Even though it's more typing, `(import "./utils.js" (add subtract multiply))` tells you exactly what a module depends on. Lykn enforces this by banning namespace imports. The explicitness isn't a cost — it's the documentation.
