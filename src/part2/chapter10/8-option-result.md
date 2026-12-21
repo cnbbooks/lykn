@@ -265,6 +265,68 @@ it flows from the parameter into the argument. Try replacing the last
 argument with `(Option:Some "unknown")`. The call supplies a string
 where the parameter requires a number.
 
+### A fixed case field can hold a changing reading
+
+Two questions can share one empty case. A present reading raises a
+different question. Can a caller replace the object that `Some` holds,
+and can it change that object through another reference?
+
+Save this program as `reading.lykn` in a Lykn project directory.
+`Option` carries the presence or absence of a reading. `Reading` holds
+the current measurement.
+
+```lisp,run
+(type (Option T) (Some :T value) None)
+(type (Reading T) (Recorded :T grams))
+
+(bind measurement (Reading:Recorded 0))
+(bind (:Option (:Reading :number)) recorded (Option:Some measurement))
+(bind (:Option :number) missing-weight Option:None)
+(bind (:Option :string) missing-customer Option:None)
+
+(console:log (= missing-weight missing-customer))
+(bind replacement (Reading:Recorded 17))
+(console:log (Reflect:set recorded "value" replacement))
+(set! measurement:grams 23)
+(console:log (= recorded:value measurement) recorded:value:grams)
+```
+
+Build the same source twice, selecting just the local `Option` owner
+for the second build.
+
+```sh
+mkdir -p target/option-trial
+lykn compile reading.lykn > target/option-trial/ordinary.mjs
+lykn compile reading.lykn --adt-producer-profile frozen-outer-v2 \
+  --adt-producer-owner Option > target/option-trial/frozen.mjs
+lykn run target/option-trial/ordinary.mjs
+lykn run target/option-trial/frozen.mjs
+```
+
+| Observation | Ordinary | Frozen `Option` |
+| --- | --- | --- |
+| The two typed `None` bindings share one value | `true` | `true` |
+| `Reflect:set` replaces the case's `value` field | `true` | `false` |
+| The case still holds the original reading, followed by its grams | `false 17` | `true 23` |
+
+The ordinary case now holds the 17-gram replacement. The frozen case
+still points to the original reading, and that reading changed to 23
+grams. A fixed field gives you a stable reference. To find the current
+grams, read the field on the `Reading`.
+
+For a source-level check, replace the `Reflect:set` line with
+`(set! recorded:value replacement)`. The selected producer lets the
+compiler trace that field back to a frozen case and reject the write.
+To use the replacement in a new case, bind the result of
+`(Option:Some replacement)`. That leaves the original case holding its
+original reference.
+
+This trial uses a direct local declaration. The type arguments still
+guide construction at compile time, and both typed `None` bindings
+use the same singleton after erasure. See [the module boundary
+experiment](../../part3/chapter16/6-module-design.html#a-frozen-case-crosses-a-module-boundary)
+for the separate monomorphic export route.
+
 ### Put a concrete result to work
 
 Here's a runnable, concrete `Result` for a shipping desk. Try both inputs.
