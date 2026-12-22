@@ -63,10 +63,27 @@ otherwise established.
 
 ### Nested patterns
 
-Patterns may be nested, for example `(Ok (Some value))`. That syntax tests both
-constructor levels at runtime. It does not by itself prove that the compiler
-has an exhaustive description of every nested payload family. When the nested
-value can vary, include an explicit fallback for cases you do not handle.
+A constructor's field can itself contain a value from another declared family.
+Write both owners in the pattern to inspect both levels:
+
+```lisp
+((Result:Ok (Option:Some value)) ...)
+((Result:Ok Option:None) ...)
+((Result:Err problem) ...)
+```
+
+When the subject is a locally constructed value with a proved applied type,
+the compiler can follow that field type into the nested match. It checks the
+declared cases at each level, including cases that this particular value does
+not currently contain. The complete match needs both outer `Result` variants.
+Within `Result:Ok`, its rows must also cover both `Option` variants, `Some` and
+`None`. See [Match through the nested
+result](8-option-result.html#match-through-the-nested-result) for a runnable
+example and paired omissions.
+
+An unfamiliar value from a host boundary or opaque call does not gain a closed
+family proof from constructor-looking tags. Keep a fallback for such open
+inputs.
 
 ### The wildcard `_`
 

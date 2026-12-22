@@ -5,9 +5,11 @@ when they prove that a match subject comes from a local qualified ADT value
 and resolve its owner to the complete declared family. The value can come from a
 fielded constructor call or from a zero-field case written as a value. The
 proof follows supported immutable local bindings, including a simple `bind`,
-sequential grouped `bind`, scoped `let`, and transitive value aliases. In
-every case, the match must cover the whole owner family with unguarded rows or
-include an explicit fallback.
+sequential grouped `bind`, scoped `let`, and transitive value aliases. For a
+proved applied subject, it can also follow an authenticated constructor field
+into its declared nested family. In every case, the match must cover the whole
+family at each proved level with unguarded rows or include an explicit
+fallback.
 
 An alias preserves the value's local origin. It does not narrow the value to
 the case seen in its initializer. For example, a match on `named` still needs
@@ -75,6 +77,11 @@ binding. A namespace alias is different: it names the constructor namespace
 and does not by itself show where a match subject came from. A direct write to
 a payload field leaves a proved qualified owner and discriminant in place, but
 the compiler does not keep the field's original type as proof after that write.
+For a proved applied subject, nested constructor rows can also cover the
+declared cases of a field's applied family. The nested proof follows the
+resolved owner and type arguments; matching a familiar case spelling or a raw
+tag is not enough. As with a top-level payload, a write drops the field's
+concrete type evidence for later reads.
 Passing the object through an opaque call or return, storing it in a mutable
 cell, or reading it back from a cell does not preserve a closed-family proof.
 Nor does a copy made with `assoc` or a JavaScript spread establish that a

@@ -29,6 +29,39 @@ Guards make a clause conditional: matching its pattern is not enough to prove
 that the clause can handle every value of that shape. This is why the first
 clause does not make the later fallback unreachable.
 
+Matching a row binds the values it reads before evaluating that row's guard.
+If the guard changes a field and returns false, matching continues in source
+order. A later row reads the subject again, so it sees the changed field. A
+captured number is still the number that was bound before the guard ran.
+
+```lisp,run
+(type (Option T) (Some :T value) None)
+(bind (:Option :number) original (Option:Some 7))
+
+(console:log
+  (match original
+    ((Option:Some captured)
+      :when (do (console:log "guard" captured)
+                (Reflect:set original "value" "changed")
+                false)
+      "guarded row")
+    ((Option:Some later) (template "after " later))
+    (Option:None "none")))
+```
+
+The first row logs its captured `7`, writes the field, and declines the value.
+The next row matches the still-`Some` object and reads its current field:
+
+```text
+guard 7
+after changed
+```
+
+The source object is mutable even though its binding is immutable. A guard's
+effects are not rolled back on failure. With a frozen `Option` object, the
+write cannot change the field, so the later row would read `7`. Do not infer a
+concrete payload type for that later read from the stale pre-guard value.
+
 Guards also do not contribute to exhaustiveness. This fully defined match is
 rejected because its only `Filled` clause can fail its guard:
 

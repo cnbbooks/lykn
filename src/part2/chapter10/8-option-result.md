@@ -456,3 +456,98 @@ Pass `amount` to `show-grams` instead; keep `show-reason` for the string
 payload from `Failed`. The selected arm carries the concrete type argument to
 its consumer, and a value from outside needs its own proof before it can carry
 that concrete type.
+
+### Match through the nested result
+
+A reading can also come from a request. The outer `Result` tells you whether
+the request succeeded. On success, the inner `Option` tells you whether a
+measurement was recorded. A measured zero is data, `None` is a successful
+lookup with no measurement, and `Err` is a failed request.
+
+```lisp,run
+(type (Option T) (Some :T value) None)
+(type (Result T E) (Ok :T value) (Err :E error))
+
+(func show-grams :args (:number grams) :returns :string
+  :body (template grams " g"))
+(func show-problem :args (:string problem) :returns :string
+  :body (template "failed: " problem))
+
+(bind (:Result (:Option :number) :string) zero
+  (Result:Ok (Option:Some 0)))
+(bind (:Result (:Option :number) :string) absent
+  (Result:Ok Option:None))
+(bind (:Result (:Option :number) :string) failed
+  (Result:Err "scale unavailable"))
+
+(console:log
+  (match zero
+    ((Result:Ok (Option:Some grams)) (show-grams grams))
+    ((Result:Ok Option:None) "no measurement")
+    ((Result:Err problem) (show-problem problem))))
+(console:log
+  (match absent
+    ((Result:Ok (Option:Some grams)) (show-grams grams))
+    ((Result:Ok Option:None) "no measurement")
+    ((Result:Err problem) (show-problem problem))))
+(console:log
+  (match failed
+    ((Result:Ok (Option:Some grams)) (show-grams grams))
+    ((Result:Ok Option:None) "no measurement")
+    ((Result:Err problem) (show-problem problem))))
+```
+
+Running the three matches produces this output.
+
+```text
+0 g
+no measurement
+failed: scale unavailable
+```
+
+The outer type application gives `Result:Ok` the success type
+`(:Option :number)`. The inner `Some` therefore gives `grams` the concrete type
+`:number`; the `Err` field has type `:string`. Both constructors at both
+levels are written with their owners. The matches list the full declared
+family, even though each local value was made from just one path. An unguarded
+`(Result:Ok value)` row could cover either `Option` outcome without inspecting
+the field. Once the pattern destructures that field, its `Option` cases must
+also be covered.
+
+Omit the nested `None` row and the compiler reports the missing inner case:
+
+```lisp,compile-fail
+(type (Option T) (Some :T value) None)
+(type (Result T E) (Ok :T value) (Err :E error))
+(bind (:Result (:Option :number) :string) zero
+  (Result:Ok (Option:Some 0)))
+(match zero
+  ((Result:Ok (Option:Some grams)) grams)
+  ((Result:Err problem) problem))
+```
+
+Native `lykn check` reports that the match is missing
+`Result:Ok -> Option:None`. Restore `(Result:Ok Option:None)` to make the
+match exhaustive. The match handles both outer `Result` variants, but has only
+covered `Option:Some` within `Ok`.
+
+The nested payload keeps its applied type at a consumer inside the selected
+arm. Passing it to a consumer for the wrong type is a compile-time error:
+
+```lisp,compile-fail
+(type (Option T) (Some :T value) None)
+(type (Result T E) (Ok :T value) (Err :E error))
+(func show-problem :args (:string problem) :returns :string :body problem)
+(bind (:Result (:Option :number) :string) zero
+  (Result:Ok (Option:Some 0)))
+(match zero
+  ((Result:Ok (Option:Some grams)) (show-problem grams))
+  ((Result:Ok Option:None) "no measurement")
+  ((Result:Err problem) (show-problem problem)))
+```
+
+Use a number consumer for `grams` and keep the string consumer for `problem`.
+The diagnostic identifies the mismatch between the captured `:number` and
+the expected `:string`. The capture gets its type from a checked local
+construction. For an open host value, keep an explicit fallback and check
+the payload before relying on its type.
