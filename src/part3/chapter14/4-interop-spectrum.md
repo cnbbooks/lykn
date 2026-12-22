@@ -162,6 +162,65 @@ try [the exported producer experiment](../chapter16/6-module-design.html#a-froze
 It compares the declaration's readonly field with the behavior of the
 actual exported factory.
 
+<a id="validate-captured-reading"></a>
+
+### Validate before reconstructing
+
+JSON gives you JavaScript values, including objects and null. This example
+first checks for a non-null object. It captures the `grams` property once,
+checks for a number and rejects NaN, then constructs a fresh case. Zero
+passes the test because the check examines its type.
+
+```lisp,run
+(type Reading (Recorded :number grams))
+
+(func restore
+  :args (:any host)
+  :returns :string
+  :body
+  (if (and host (= (typeof host) "object"))
+    (let (candidate host:grams)
+      (if (and (= (typeof candidate) "number")
+               (not (Number:isNaN candidate)))
+        (let (:number grams candidate)
+          (match (Reading:Recorded grams)
+            ((Reading:Recorded checked) (template "recorded " checked))))
+        "invalid measurement"))
+    "invalid measurement"))
+
+(bind zero-reading (JSON:parse "{\"grams\":0}"))
+(bind invalid-reading (JSON:parse "{\"grams\":\"0\"}"))
+(bind nan-reading (obj :grams (/ 0 0)))
+(console:log (restore zero-reading))
+(console:log (restore invalid-reading))
+(console:log (restore nan-reading))
+(console:log (restore (JSON:parse "null")))
+```
+
+Compile and run the same source with assertions on and stripped:
+
+```sh
+lykn compile reading.lykn -o target/reading-checked.mjs
+lykn run target/reading-checked.mjs
+lykn compile reading.lykn --strip-assertions -o target/reading-stripped.mjs
+lykn run target/reading-stripped.mjs
+```
+
+Both runs print:
+
+```text
+recorded 0
+invalid measurement
+invalid measurement
+invalid measurement
+```
+
+The explicit `typeof` and `Number:isNaN` checks remain when you strip
+generated assertions. The checked build also adds a `:number` assertion
+at the typed local. The source guard establishes the fact needed for this
+construction in both builds. The original object stays as it was, and any
+other alias still points to that original.
+
 ### The Principle
 
 Push as much code as possible toward the pure surface end. Use interop for the boundary — the thin layer where Lykn meets the JS world. Keep the interior functional.

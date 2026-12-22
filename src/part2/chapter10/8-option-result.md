@@ -327,6 +327,31 @@ use the same singleton after erasure. See [the module boundary
 experiment](../../part3/chapter16/6-module-design.html#a-frozen-case-crosses-a-module-boundary)
 for the separate monomorphic export route.
 
+### A copied tag still needs a fallback
+
+A shallow copy carries visible fields such as `tag` and `value`.
+The qualified pattern also checks that the case came from its defining
+constructor. Try the same match with an original case and a shallow copy.
+
+```lisp,run
+(type (Option T) (Some :T value) None)
+
+(func describe :args (:any input) :body
+  (match input
+    ((Option:Some value) (template "some " value))
+    (Option:None "none")
+    (_ "outside value")))
+
+(bind original (Option:Some 7))
+(console:log (describe original))
+(console:log (describe (Object:assign (obj) original)))
+```
+
+Both producers print `some 7` and then `outside value`. If you want to
+use an outside object's fields, capture and validate them before making
+a new case. [Chapter 14's boundary example](../../part3/chapter14/4-interop-spectrum.html#validate-captured-reading)
+shows checks that run even when generated assertions are stripped.
+
 ### Put a concrete result to work
 
 Here's a runnable, concrete `Result` for a shipping desk. Try both inputs.
