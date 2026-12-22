@@ -45,4 +45,9 @@ In Lykn surface code, truthiness works the same way — `if` evaluates its test 
   (redirect-to-login))
 ```
 
-The `Option` version distinguishes "user not found" (returns `None`) from "user exists but has a falsy value" (returns `(Some 0)` or `(Some "")`). A request can add another question around that one: did it fail before it could answer? Chapter 10 nests `Option` inside `Result` so zero, no value, and a failed request remain three separate outcomes. For now, the point is: Lykn gives you truthiness because JavaScript gives you truthiness, but it also gives you better alternatives.
+The `Option` version distinguishes "user not found" (returns `None`) from "user exists but has a falsy value" (returns `(Some 0)` or `(Some "")`).
+
+A request adds another question. Did it fail before it could answer?
+Chapter 10 shows how [nesting `Option` inside `Result`](../chapter10/8-option-result.html#nested-applied-result)
+keeps zero, no value, and a failed request distinct. Lykn also retains
+JavaScript truthiness for cases that call for it.

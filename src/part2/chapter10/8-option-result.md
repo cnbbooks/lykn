@@ -459,6 +459,8 @@ that concrete type.
 
 ### Match through the nested result
 
+<a id="nested-applied-result"></a>
+
 A reading can also come from a request. The outer `Result` tells you whether
 the request succeeded. On success, the inner `Option` tells you whether a
 measurement was recorded. A measured zero is data, `None` is a successful

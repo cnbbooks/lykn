@@ -78,7 +78,7 @@ declared cases at each level, including cases that this particular value does
 not currently contain. The complete match needs both outer `Result` variants.
 Within `Result:Ok`, its rows must also cover both `Option` variants, `Some` and
 `None`. See [Match through the nested
-result](8-option-result.html#match-through-the-nested-result) for a runnable
+result](8-option-result.html#nested-applied-result) for a runnable
 example and paired omissions.
 
 An unfamiliar value from a host boundary or opaque call does not gain a closed
