@@ -351,6 +351,8 @@ Both producers print `some 7` and then `outside value`. If you want to
 use an outside object's fields, capture and validate them before making
 a new case. [Chapter 14's boundary example](../../part3/chapter14/4-interop-spectrum.html#validate-captured-reading)
 shows checks that run even when generated assertions are stripped.
+The [applied version](../../part3/chapter14/4-interop-spectrum.html#rebuild-applied-reading)
+uses the captured number to construct an `Option<number>`.
 
 ### Put a concrete result to work
 

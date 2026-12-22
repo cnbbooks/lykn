@@ -221,6 +221,44 @@ at the typed local. The source guard establishes the fact needed for this
 construction in both builds. The original object stays as it was, and any
 other alias still points to that original.
 
+<a id="rebuild-applied-reading"></a>
+
+### Rebuild an applied case
+
+The same boundary can produce an `Option<number>`. Save this as a
+standalone module. The `bind` captures one value from the object. The
+successful branch uses that same value directly in `Option:Some`.
+
+```lisp,run
+(type (Option T) (Some :T value) None)
+
+(func show-grams :args (:number grams) :returns :string :body
+  (template grams " g"))
+
+(bind host (JSON:parse "{\"grams\":0}"))
+(bind candidate host:grams)
+(bind (:Option :number) reading
+  (if (and (= (js:typeof candidate) "number") (= candidate candidate))
+    (Option:Some candidate)
+    Option:None))
+
+(console:log
+  (match reading
+    ((Option:Some grams) (show-grams grams))
+    (Option:None "invalid measurement")))
+```
+
+This prints `0 g`. Change the JSON number to the string `"0"` and it
+prints `invalid measurement`. NaN also goes to `None`. It is the
+JavaScript number that fails strict equality with itself.
+
+The type and equality checks remain in stripped output. The compiler
+uses them together for the direct payload in the successful branch.
+Use `candidate` there so the constructor receives the value the guard
+already checked. Reading `host:grams` again could return something
+different. The new case holds the checked number while other names
+that point to the host object still see that object's state.
+
 ### The Principle
 
 Push as much code as possible toward the pure surface end. Use interop for the boundary — the thin layer where Lykn meets the JS world. Keep the interior functional.
