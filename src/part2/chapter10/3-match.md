@@ -26,6 +26,11 @@ local case family. The unguarded `(Filled amount)` arm covers the payload case;
 comes from the subject's established owner and its declared cases, not merely
 from names that happen to appear in the arms.
 
+For a generic local type, a proved application can also give each selected
+field its concrete type inside that arm. See [Match an applied result
+locally](8-option-result.html#match-an-applied-result-locally) for the shipping
+desk's zero reading, missing measurement, and failed read.
+
 In this repository, `project.json` maps `@lykn/consl` to the generated package
 under `target/lykn/build/consl/`; run `lykn build` before running the module.
 For a separate consumer, follow the pinned [local package resolution

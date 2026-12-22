@@ -354,3 +354,105 @@ the scales.
 And the missing customer? The question tells us whether we were looking
 for a customer or a weight. A type parameter lets us write that down
 even in the case that carries no value.
+
+### Match an applied result locally
+
+Give the result a number on success and a string on failure. The `Reading`
+type also keeps absence distinct from a failed read. Each local has a proved
+application, so a match arm can pass its payload to a consumer with the
+corresponding concrete parameter type.
+
+```lisp,run
+(type (Reading T E)
+  (Recorded :T grams)
+  Missing
+  (Failed :E reason))
+
+(func show-grams
+  :args (:number grams)
+  :returns :string
+  :body (template grams " g"))
+(func show-reason
+  :args (:string reason)
+  :returns :string
+  :body reason)
+
+(bind (:Reading :number :string) zero (Reading:Recorded 0))
+(bind (:Reading :number :string) absent Reading:Missing)
+(bind (:Reading :number :string) failed (Reading:Failed "scale unreadable"))
+
+(console:log
+  (match zero
+    ((Reading:Recorded amount) (show-grams amount))
+    (Reading:Missing "no measurement")
+    ((Reading:Failed reason) (show-reason reason))))
+(console:log
+  (match absent
+    ((Reading:Recorded amount) (show-grams amount))
+    (Reading:Missing "no measurement")
+    ((Reading:Failed reason) (show-reason reason))))
+(console:log
+  (match failed
+    ((Reading:Recorded amount) (show-grams amount))
+    (Reading:Missing "no measurement")
+    ((Reading:Failed reason) (show-reason reason))))
+
+(func implicit-reading :args ((:Reading :number :string) sample) :body
+  (match sample
+    ((Reading:Recorded amount) (show-grams amount))
+    (Reading:Missing "no measurement")
+    ((Reading:Failed reason) (show-reason reason))))
+(func explicit-reading :args ((:Reading :number :string) sample) :returns :number :body
+  (do
+    (bind label "before explicit return")
+    (return
+      (match sample
+        ((Reading:Recorded amount) amount)
+        (Reading:Missing 0)
+        ((Reading:Failed reason) 0)))))
+(console:log (implicit-reading (Reading:Recorded 0)))
+(console:log "before explicit return" (explicit-reading (Reading:Recorded 0)))
+```
+
+Output:
+
+```text
+0 g
+no measurement
+scale unreadable
+0 g
+before explicit return 0
+```
+
+Zero is a measurement. `Missing` says there was no measurement, while
+`Failed` records why the measurement could not be read. The selected `amount`
+has type `number`; the selected `reason` has type `string`.
+
+The compiler still needs the whole declared family when the local's owner and
+application are proved. Leaving out `Missing` is a compile-time error, even
+when this particular local is `Recorded`:
+
+```lisp,compile-fail
+(type (Reading T E) (Recorded :T grams) Missing (Failed :E reason))
+(bind (:Reading :number :string) zero (Reading:Recorded 0))
+(match zero
+  ((Reading:Recorded amount) amount)
+  ((Reading:Failed reason) reason))
+```
+
+It also rejects a concrete payload at a consumer with the wrong type:
+
+```lisp,compile-fail
+(type (Reading T E) (Recorded :T grams) Missing (Failed :E reason))
+(func show-reason :args (:string reason) :returns :string :body reason)
+(bind (:Reading :number :string) zero (Reading:Recorded 0))
+(match zero
+  ((Reading:Recorded amount) (show-reason amount))
+  (Reading:Missing "no measurement")
+  ((Reading:Failed reason) reason))
+```
+
+Pass `amount` to `show-grams` instead; keep `show-reason` for the string
+payload from `Failed`. The selected arm carries the concrete type argument to
+its consumer, and a value from outside needs its own proof before it can carry
+that concrete type.
