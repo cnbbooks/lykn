@@ -482,6 +482,21 @@ owner or its type argument. For unknown values, keep a fallback and validate
 the fields you use. See the [interop example](../chapter14/4-interop-spectrum.html)
 for a runnable boundary check.
 
+#### Rebuild the dependency chain
+
+Try appending a blank line to the generated `receipt.d.ts` in this
+exercise and repeat the check of `counter.lykn`. The compiler reports
+a stale producer. It compares the installed files with the products it
+expects from the manifest. Run the three producer commands again in
+order, then recheck and rebuild the counter. A static import still
+counts if the importing module never calls the function it names.
+
+If a JavaScript host reports `use @lykn/lang/modules or
+@lykn/browser/modules for v2`, it needs the module compiler entry.
+Here v2 names the **type interface format**. The producer separately
+chooses whether fields are writable. Changing a version number in a
+file cannot make the installed JavaScript match a different contract.
+
 ### Keep Import Lists Explicit
 
 Even though it's more typing, `(import "./utils.js" (add subtract multiply))` tells you exactly what a module depends on. Lykn enforces this by banning namespace imports. The explicitness isn't a cost — it's the documentation.

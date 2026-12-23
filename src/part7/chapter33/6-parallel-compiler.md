@@ -34,3 +34,23 @@ strict `lykn(source)` routes share the JavaScript surface analyzer, while the
 CLI uses Rust analysis. Their implementations differ, but they enforce the
 same bounded qualified-family match rule described above. Other diagnostics
 and analysis policies can still differ by route.
+
+### What reaches the application?
+
+The [receipt counter](../../part3/chapter16/6-module-design.html#a-verified-helper)
+uses the same helper with a string and a number. Both calls share one
+emitted constructor. Using another type at a call site does not
+add another copy of the constructor to the program.
+
+In a 0.6 development build, the checked native counter bundled to 1,668
+bytes with a frozen outer receipt and 1,663 with a writable receipt.
+These are minified JavaScript sizes before compression, measured with
+Deno 2.9.6 and `deno bundle --minify` on the generated entry point.
+
+The larger difference came from a control that only printed a message.
+It took 24 bytes on its own. Adding a static import of `sell` without
+calling it brought the frozen version to 808 bytes. The bundle still
+initialized the receipt owner. Removing an unused name and omitting
+a module can have different effects, because a module may run code
+as soon as it loads. Check the built file before assuming an unused
+import costs nothing.

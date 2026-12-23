@@ -162,6 +162,32 @@ try [the exported producer experiment](../chapter16/6-module-design.html#a-froze
 It compares the declaration's readonly field with the behavior of the
 actual exported factory.
 
+### Replace a reading without changing its aliases
+
+Suppose a display still holds the original reading when a correction
+arrives. Replacing the field in place would change what the display sees.
+Construct the corrected case through the same owner and give the caller
+the new value.
+
+```lisp,run
+(type Reading
+  (Recorded :object measurement)
+  Missing)
+
+(func correct :args (:number grams) :returns :Reading :body
+  (Reading:Recorded (obj :grams grams)))
+
+(bind original (Reading:Recorded (obj :grams 17)))
+(bind display original)
+(bind corrected (correct 23))
+(console:log display:measurement:grams corrected:measurement:grams)
+```
+
+The display still reads `17` and the new reading holds `23`. This works
+with either producer setting. Here the correction also constructs a
+fresh measurement. Reusing the old measurement would leave both
+readings sharing the same mutable object.
+
 <a id="validate-captured-reading"></a>
 
 ### Validate before reconstructing
