@@ -196,6 +196,101 @@ this owner. It still needs separate evidence about what an arbitrary
 imported function returns. The explicit v1 route covers ordinary ADTs
 with no type parameters.
 
+### One receipt, two names
+
+A billing module calls a receipt a bill. If it forwards the original
+type, can a caller pass a string receipt wherever a string bill is
+expected? Yes. The compiler follows both names to the same definition
+and checks the type argument too.
+
+Try this in a fresh directory. This example uses the experimental
+source-backed module compiler. Save the definition in `receipt.lykn`.
+First try ordinary standalone compilation. Expect it to reject the
+generic export. We'll build it with the producer option below.
+
+```lisp,compile-fail
+(type (Receipt T)
+  (Issued :T value)
+  Pending)
+
+(exports (type Receipt))
+```
+
+In `billing.lykn`, forward the original binding under a new name.
+
+```lisp
+(import "./receipt.js" ((alias Receipt Bill)))
+(exports Bill)
+```
+
+Save the consumer as `display.lykn`. The assignment to `invoice` is
+the interesting line. There is no conversion. Standalone compilation
+fails here too. Without the producer inputs the compiler cannot tell
+whether `Bill` and `Receipt` share a definition.
+
+```lisp,compile-fail
+(import "./receipt.js" (Receipt))
+(import "./billing.js" (Bill))
+
+(bind (:Receipt :string) paid (Receipt:Issued "paid"))
+(bind (:Bill :string) invoice paid)
+(bind message
+  (match invoice
+    ((Bill:Issued text) text)
+    (Bill:Pending "pending")))
+
+(console:log message)
+```
+
+The two producers need a build description. Save this as `modules.json`.
+The first entry asks Lykn to freeze the outer case. The second module
+only forwards a binding. Its own default profile cannot change the
+case created by `Receipt`.
+
+```json
+{
+  "modules": [
+    {
+      "source": "receipt.lykn",
+      "output": "receipt.js",
+      "profile": { "kind": "frozen-outer", "owner": "Receipt" },
+      "assertions": "checked"
+    },
+    {
+      "source": "billing.lykn",
+      "output": "billing.js",
+      "profile": { "kind": "mutable" },
+      "assertions": "checked"
+    }
+  ]
+}
+```
+
+Stage each dependency before its consumer. Lykn rebuilds the relevant
+sources in memory and compares the installed JavaScript and declarations
+without executing the dependency code. The last command runs the example.
+
+```sh
+lykn compile receipt.lykn --producer-modules modules.json -o receipt.js
+lykn compile billing.lykn --producer-modules modules.json -o billing.js
+lykn check display.lykn --resolved-modules modules.json
+lykn compile display.lykn --resolved-modules modules.json -o display.js
+deno run --no-config display.js
+```
+
+Expect `paid`. Now change just the second annotation to
+`(:Bill :number)` and repeat the check. A string receipt cannot become
+a numeric bill. The compiler catches the mismatch even when you compile
+with `--strip-assertions`. At runtime both applications share the same
+owner token, so a case test alone could never recover that distinction.
+
+A second copy of `receipt.js` loaded at a different URL defines a
+different owner, even if every byte matches. If you want two names for
+one type, forward the binding. Keep the direct producer to type
+declarations and explicit type exports, and the forwarding module to
+named imports and exports. This route gives no guarantee about values
+returned by an arbitrary imported function.
+
 ### A frozen case crosses a module boundary
 
 The same `outcome.lykn` can be built with the private frozen-outer
