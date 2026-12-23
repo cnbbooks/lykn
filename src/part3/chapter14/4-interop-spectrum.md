@@ -21,74 +21,29 @@ Wrapping class-based libraries. DOM manipulation with direct property assignment
 
 ### A reference can change through an alias
 
-JavaScript passes object references to functions. `bind` prevents rebinding a
-name. Whether the object can change depends on the value the producer made.
-This example uses the ordinary writable producer. The function receives the
-same `Reading` object as its caller and changes one payload field.
+Imagine a scale that reuses one JavaScript object. A second sample
+can change what your first variable sees. Take a number out of the
+object if you want a snapshot.
 
 ```lisp,run
-(import "@lykn/consl" consl)
+(type Reading (Value :number amount) Missing)
 
-(type Reading
-  (Value :number amount)
-  Missing)
+(bind scale (obj :amount 23))
+(bind device scale)
+(bind saved (Reading:Value scale:amount))
+(set! device:amount 41)
 
-(func overwrite :args (:any data) :body
-  (set! data:amount "changed"))
-(func display :args (:number amount) :returns :string :body
-  (template "value " amount))
-
-(bind reading (Reading:Value 23))
-(overwrite reading)
-
-(try
-  (consl:log
-    (match reading
-      ((Reading:Value amount) (display amount))
-      (Reading:Missing "empty")
-      (_ "not a Reading")))
-  (catch problem (consl:log problem:message)))
-
-(consl:log
-  (match reading
-    ((Reading:Value amount)
-      (if (= (typeof amount) "number")
-        (display amount)
-        "invalid amount"))
-    (Reading:Missing "empty")
-    (_ "not a Reading")))
+(console:log "scale" scale:amount)
+(console:log "saved" saved:amount)
 ```
 
 ```text
-display: arg 'amount' expected number, got string
-invalid amount
+scale 41
+saved 23
 ```
 
-Save this as `reading.lykn` in a project where `@lykn/consl` resolves. Compile
-and run it in checked mode, then compile the same source with assertions
-stripped:
-
-```sh
-lykn compile reading.lykn -o target/reading-checked.js
-lykn run target/reading-checked.js
-lykn compile reading.lykn --strip-assertions -o target/reading-stripped.js
-lykn run target/reading-stripped.js
-```
-
-That is the checked output. The stripped run prints:
-
-```text
-value changed
-invalid amount
-```
-
-The checked function call validates the payload when it reaches `display`.
-Stripping removes that generated argument check, so the first match can pass
-the string through. The later `typeof` branch is source code and remains in
-both builds. It validates the payload before calling `display`; it does not
-prove that an arbitrary object belongs to `Reading` or keep the object from
-changing again. Include a fallback when a value may have come from an open
-route.
+Both `device` and `scale` refer to the same ordinary object. The
+constructor stored the number 23. What if we store the object itself?
 
 ### Try a frozen-outer reading
 
@@ -119,27 +74,8 @@ the case and which operation changes the object in that field.
 (console:log "same case and rebuilt grams" (= reading rebuilt) rebuilt-measurement:grams)
 ```
 
-Run `lykn run reading.lykn` with the ordinary producer. Replacing the
-field succeeds, so updating the original measurement affects only the
-reference you retained.
-
-```text
-frozen false
-replaced true
-case and shared grams 23 17
-same case and rebuilt grams false 23
-```
-
-With a compiler that includes the private producer trial, compile the
-same source to a separate scratch output. The producer selects
-`Reading` by its defining declaration.
-
-```sh
-mkdir -p target/frozen-outer-trial
-lykn compile reading.lykn --adt-producer-profile frozen-outer-v2 \
-  --adt-producer-owner Reading > target/frozen-outer-trial/reading.mjs
-lykn run target/frozen-outer-trial/reading.mjs
-```
+Run `lykn run reading.lykn`. Both checked and stripped builds give the
+same answers.
 
 ```text
 frozen true
@@ -152,7 +88,7 @@ The case's field still holds the original measurement. Its `grams`
 changes through the other reference. `Reflect:set` reports whether a
 runtime assignment took effect. A direct Lykn write such as
 `(set! reading:measurement replacement)` is a compile-time error when
-the trial checker can trace `reading` to that frozen producer. Calling
+the compiler can trace `reading` to that constructor. Calling
 `Reading:Recorded` with the replacement creates a new case for the new
 measurement. The same outer freeze applies when runtime assertions are
 stripped.

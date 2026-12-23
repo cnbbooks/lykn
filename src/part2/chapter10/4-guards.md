@@ -29,10 +29,9 @@ Guards make a clause conditional: matching its pattern is not enough to prove
 that the clause can handle every value of that shape. This is why the first
 clause does not make the later fallback unreachable.
 
-Matching a row binds the values it reads before evaluating that row's guard.
-If the guard changes a field and returns false, matching continues in source
-order. A later row reads the subject again, so it sees the changed field. A
-captured number is still the number that was bound before the guard ran.
+A guard runs after the row binds its variables. If the guard declines
+the match, the next row sees any effects the guard left behind.
+What happens when a guard tries to change a case field?
 
 ```lisp,run
 (type (Option T) (Some :T value) None)
@@ -42,25 +41,22 @@ captured number is still the number that was bound before the guard ran.
   (match original
     ((Option:Some captured)
       :when (do (console:log "guard" captured)
-                (Reflect:set original "value" "changed")
+                (console:log "replaced" (Reflect:set original "value" "changed"))
                 false)
       "guarded row")
     ((Option:Some later) (template "after " later))
     (Option:None "none")))
 ```
 
-The first row logs its captured `7`, writes the field, and declines the value.
-The next row matches the still-`Some` object and reads its current field:
-
 ```text
 guard 7
-after changed
+replaced false
+after 7
 ```
 
-The source object is mutable even though its binding is immutable. A guard's
-effects are not rolled back on failure. With a frozen `Option` object, the
-write cannot change the field, so the later row would read `7`. Do not infer a
-concrete payload type for that later read from the stale pre-guard value.
+The log survives the failed guard. The write fails because `original`
+is frozen, so the next row reads the same number. If a field held an
+array instead, a guard could still append an item to that array.
 
 Guards also do not contribute to exhaustiveness. This fully defined match is
 rejected because its only `Filled` clause can fail its guard:

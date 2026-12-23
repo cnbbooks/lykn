@@ -14,24 +14,24 @@ The `type` form defines a new data type with one or more variants, each with its
   (Err :any error))
 ```
 
-These compile to constructor functions and constant objects:
+Here is the shape of the generated JavaScript for bare constructors.
 
 ```javascript
 {
   function Some(value) {
-    return {tag: "Some", value: value};
+    return Object.freeze({tag: "Some", value: value});
   }
-  const None = {tag: "None"};
+  const None = Object.freeze({tag: "None"});
 }
 ```
 
 ```javascript
 {
   function Ok(value) {
-    return {tag: "Ok", value: value};
+    return Object.freeze({tag: "Ok", value: value});
   }
   function Err(error) {
-    return {tag: "Err", error: error};
+    return Object.freeze({tag: "Err", error: error});
   }
 }
 ```
@@ -52,7 +52,7 @@ These compile to constructor functions and constant objects:
       throw new TypeError(
         "Circle: field 'radius' expected number, got " + typeof radius);
 
-    return {tag: "Circle", radius: radius};
+    return Object.freeze({tag: "Circle", radius: radius});
   }
   function Rect(width, height) {
     if (typeof width !== "number" || Number.isNaN(width))
@@ -63,9 +63,9 @@ These compile to constructor functions and constant objects:
       throw new TypeError(
         "Rect: field 'height' expected number, got " + typeof height);
 
-    return {tag: "Rect", width: width, height: height};
+    return Object.freeze({tag: "Rect", width: width, height: height});
   }
-  const Point = {tag: "Point"};
+  const Point = Object.freeze({tag: "Point"});
 }
 ```
 
@@ -79,16 +79,15 @@ Several things are worth noticing in that output:
 
 **All fields require type annotations.** `:any` is the explicit opt-out. Same convention as `func` parameters and `fn` params — if you declare a type, it's enforced.
 
-**Construction-time validation.** Checked native compilation makes `Circle("not a number")` throw `TypeError` when the constructor runs. The explicit `lykn compile --strip-assertions` option removes this runtime field check. That check runs at construction; it does not freeze the object's fields. Another alias can still change a payload later. Chapter 14.4 shows how to validate a payload after such a write.
+**Construction and updates.** Checked compilation makes `Circle("not a number")`
+throw a `TypeError`. Compiling with `--strip-assertions` removes that
+runtime type check. Both builds freeze the case before returning it.
+You can replace a circle by constructing another one. Anyone holding
+the first circle still sees its original radius.
 
-**The producer chooses whether a field can be replaced.** The ordinary
-qualified producer leaves a fielded case's payload slots writable. In the
-local frozen-outer trial, a producer explicitly selects one monomorphic
-declaration when compiling it. Its constructors finish the outer record
-and freeze it before returning. The field can hold a reference to a
-measurement object that can still change. To give the case a different
-measurement, call its constructor again. [Try both producer profiles
-with the same reading](../../part3/chapter14/4-interop-spectrum.html#try-a-frozen-outer-reading).
+Freezing is shallow. If a field contains a measurement object, the
+field always points to that object. Someone with another reference
+can still change the measurement. [Try this with a reading](../../part3/chapter14/4-interop-spectrum.html#try-a-frozen-outer-reading).
 
 **Constructors are values.** With the concrete `Option` above, you can
 pass `Option:Some` to `map`. The expression `(items:map Option:Some)` wraps

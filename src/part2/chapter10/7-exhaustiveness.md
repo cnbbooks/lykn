@@ -74,14 +74,14 @@ deferred capture.
 
 The compiler follows a value alias through its resolved local immutable
 binding. A namespace alias is different: it names the constructor namespace
-and does not by itself show where a match subject came from. A direct write to
-a payload field leaves a proved qualified owner and discriminant in place, but
-the compiler does not keep the field's original type as proof after that write.
-For a proved applied subject, nested constructor rows can also cover the
-declared cases of a field's applied family. The nested proof follows the
-resolved owner and type arguments; matching a familiar case spelling or a raw
-tag is not enough. As with a top-level payload, a write drops the field's
-concrete type evidence for later reads.
+and does not by itself show where a match subject came from. A
+constructor freezes the outer case. A field containing a reference
+can still lead to an ordinary object whose contents change.
+
+For a proved applied subject, nested constructor rows can also cover
+the declared cases of a field's applied family. The nested proof
+follows the resolved owner and type arguments. A familiar case
+spelling or a raw tag cannot establish that proof.
 Passing the object through an opaque call or return, storing it in a mutable
 cell, or reading it back from a cell does not preserve a closed-family proof.
 Nor does a copy made with `assoc` or a JavaScript spread establish that a
@@ -127,10 +127,10 @@ It logs `empty`. `express` reads what the cell holds now; it does not create a
 new qualified constructor value. The fallback makes the handling explicit for
 values whose origin the match checker cannot prove.
 
-After a value escapes, inspect its payload before using that payload to build a
-new value. This example accepts the observed amount only when it is still a
-number and otherwise uses a known number. The new match starts from a fresh
-constructor call, not from the old object:
+A device can change the object it gave you. To keep a reading for
+later, inspect the current amount and construct a case containing
+the number you observed. Here a device replaces its amount with a
+string, so we use the last known amount of 41.
 
 ```lisp,run
 (import "@lykn/consl" consl)
@@ -142,18 +142,14 @@ constructor call, not from the old object:
 (func overwrite :args (:any data) :body
   (set! data:amount "changed"))
 
-(bind reading (Reading:Value 23))
-(overwrite reading)
-(bind observed
-  (match reading
-    ((Reading:Value amount)
-      (if (= (typeof amount) "number") amount 41))
-    (Reading:Missing 41)
-    (_ 41)))
+(bind device (obj :amount 23))
+(overwrite device)
+(bind amount device:amount)
+(bind observed (if (= (typeof amount) "number") amount 41))
 (bind fresh (Reading:Value observed))
 (consl:log
   (match fresh
-    ((Reading:Value amount) amount)
+    ((Reading:Value value) value)
     (Reading:Missing 0)))
 ```
 
@@ -161,11 +157,9 @@ constructor call, not from the old object:
 41
 ```
 
-It logs `41`. The source-level `typeof` check validates the observed payload
-before construction. The qualified constructor creates the new owner-bearing
-value and runs its field check in checked output; the complete match then
-covers its whole family. Copying the old object or adding a type annotation
-would not do either job.
+The `typeof` check inspects the value once. The constructor makes a
+new `Reading` with a fixed numeric field. The compiler can now check
+the match against the complete family.
 
 If you remove the `Reading:Missing` row from the last match, native
 `lykn check` reports `non-exhaustive match: missing 'Missing'`. Strict

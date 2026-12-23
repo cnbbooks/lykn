@@ -370,9 +370,8 @@ Two questions can share one empty case. A present reading raises a
 different question. Can a caller replace the object that `Some` holds,
 and can it change that object through another reference?
 
-Save this program as `reading.lykn` in a Lykn project directory.
-`Option` carries the presence or absence of a reading. `Reading` holds
-the current measurement.
+Save this program as `reading.lykn`. Here the measurement inside
+`Option` is itself a Lykn case.
 
 ```lisp,run
 (type (Option T) (Some :T value) None)
@@ -383,48 +382,34 @@ the current measurement.
 (bind (:Option :number) missing-weight Option:None)
 (bind (:Option :string) missing-customer Option:None)
 
-(console:log (= missing-weight missing-customer))
 (bind replacement (Reading:Recorded 17))
+(bind (:Option (:Reading :number)) updated (Option:Some replacement))
+(console:log (= missing-weight missing-customer))
 (console:log (Reflect:set recorded "value" replacement))
-(set! measurement:grams 23)
-(console:log (= recorded:value measurement) recorded:value:grams)
+(console:log (Reflect:set measurement "grams" 23))
+(console:log recorded:value:grams updated:value:grams)
 ```
 
-Build the same source twice, selecting just the local `Option` owner
-for the second build.
+Run `lykn run reading.lykn`. Predict the two weights before you look.
 
-```sh
-mkdir -p target/option-trial
-lykn compile reading.lykn > target/option-trial/ordinary.mjs
-lykn compile reading.lykn --adt-producer-profile frozen-outer-v2 \
-  --adt-producer-owner Option > target/option-trial/frozen.mjs
-lykn run target/option-trial/ordinary.mjs
-lykn run target/option-trial/frozen.mjs
+```text
+true
+false
+false
+0 17
 ```
 
-| Observation | Ordinary | Frozen `Option` |
-| --- | --- | --- |
-| The two typed `None` bindings share one value | `true` | `true` |
-| `Reflect:set` replaces the case's `value` field | `true` | `false` |
-| The case still holds the original reading, followed by its grams | `false 17` | `true 23` |
+Both applications of `None` share one singleton. The two writes fail
+for separate reasons. `Option:Some` freezes the field holding the
+reading. `Reading:Recorded` freezes the field holding the number.
+Constructing a new reading and a new option gives us 17 grams while
+the original still reads zero.
 
-The ordinary case now holds the 17-gram replacement. The frozen case
-still points to the original reading, and that reading changed to 23
-grams. A fixed field gives you a stable reference. To find the current
-grams, read the field on the `Reading`.
-
-For a source-level check, replace the `Reflect:set` line with
-`(set! recorded:value replacement)`. The selected producer lets the
-compiler trace that field back to a frozen case and reject the write.
-To use the replacement in a new case, bind the result of
-`(Option:Some replacement)`. That leaves the original case holding its
-original reference.
-
-This trial uses a direct local declaration. The type arguments still
-guide construction at compile time, and both typed `None` bindings
-use the same singleton after erasure. See [the module boundary
-experiment](../../part3/chapter16/6-module-design.html#a-frozen-case-crosses-a-module-boundary)
-for the separate monomorphic export route.
+Try replacing the first `Reflect:set` call with `(set! recorded:value replacement)`.
+The compiler can trace the field to its constructor and reject the
+write. Now [try an ordinary object inside a case](../../part3/chapter14/4-interop-spectrum.html#try-a-frozen-outer-reading).
+Its contents can still change. [Chapter 16](../../part3/chapter16/6-module-design.html#a-frozen-case-crosses-a-module-boundary)
+shows what a caller in a separate module sees.
 
 ### A copied tag still needs a fallback
 

@@ -67,7 +67,8 @@ import { Outcome } from "./outcome.js";
 
 const reply: Outcome = Outcome.Accepted(3);
 if (reply.tag === "Accepted") {
-  reply.count += 1;
+  const next = Outcome.Accepted(reply.count + 1);
+  console.log(reply.count, next.count); // 3 4
 }
 console.log(reply.tag, Outcome.Rejected.tag); // Accepted Rejected
 ```
@@ -76,8 +77,9 @@ For this direct-file check, the `@deno-types` hint tells Deno to read the
 compiler's adjacent declaration for `outcome.js`. An installed package
 consumer resolves its shipped declaration through the package metadata
 without this hint. The declaration lets `Outcome` name both the TypeScript
-union and the runtime namespace. The case tag is readonly. The numeric `count` payload is writable. A case from another owner remains a different type
-even if its tag and payload look identical.
+union and the runtime namespace. Both the tag and the numeric `count`
+are readonly. Constructing `next` preserves the value of `reply`.
+Two owners can have identical fields and still define distinct types.
 
 Legacy modules using `(exports Accepted Rejected)` still export individual
 case bindings. Inline `(export (type ...))` remains a compatibility form. Use
@@ -116,66 +118,16 @@ Who declared `answer:Accepted`? Follow `answer` to `Reply`, then to
 travels with the export. A second copy of the same file loaded at a
 different URL creates a different owner, even with identical source.
 
-For this experiment we supply the compiler with the route explicitly.
-Save the following as `replies.json`. Each module has an ID for this
-build. The import records the exact text from the source. Both exports
-refer to the original definition, with different JavaScript names.
+Save this source manifest as `replies.json`. The first module defines
+the type. The second forwards it. Both compile with the default frozen
+case representation.
 
 ```json
 {
-  "schema": "lykn.type-interfaces", "version": 1,
-  "runtimeAbi": "lykn.adt.v1", "currentModuleId": "replies",
   "modules": [
-    {
-      "moduleId": "outcome", "imports": [],
-      "typeDefinitions": [{
-        "ownerRef": {"moduleId": "outcome", "declarationId": "Outcome"},
-        "name": "Outcome", "visibility": "public",
-        "cases": [
-          {"name": "Accepted", "fields": [
-            {"name": "count", "type": {"kind": "builtin", "keyword": "number"}}
-          ]},
-          {"name": "Rejected", "fields": []}
-        ]
-      }],
-      "exports": [{
-        "name": "Outcome",
-        "ownerRef": {"moduleId": "outcome", "declarationId": "Outcome"},
-        "namespaceExport": "Outcome",
-        "ownerTokenExport": "__lykn_adt_v1_owner_Outcome",
-        "caseExports": {
-          "Accepted": "__lykn_adt_v1_case_Outcome_Accepted",
-          "Rejected": "__lykn_adt_v1_case_Outcome_Rejected"
-        }
-      }]
-    },
-    {
-      "moduleId": "replies",
-      "imports": [{"specifier": "./outcome.js", "targetModuleId": "outcome"}],
-      "typeDefinitions": [],
-      "exports": [{
-        "name": "Reply",
-        "ownerRef": {"moduleId": "outcome", "declarationId": "Outcome"},
-        "namespaceExport": "Reply",
-        "ownerTokenExport": "__lykn_adt_v1_owner_Reply",
-        "caseExports": {
-          "Accepted": "__lykn_adt_v1_case_Reply_Accepted",
-          "Rejected": "__lykn_adt_v1_case_Reply_Rejected"
-        }
-      }]
-    }
+    { "source": "outcome.lykn", "output": "outcome.js", "assertions": "checked" },
+    { "source": "replies.lykn", "output": "replies.js", "assertions": "checked" }
   ]
-}
-```
-
-Copy it to `display.json`, change `currentModuleId` to `"display"`
-and append this third record to the `modules` array.
-
-```json
-{
-  "moduleId": "display",
-  "imports": [{"specifier": "./replies.js", "targetModuleId": "replies"}],
-  "typeDefinitions": [], "exports": []
 }
 ```
 
@@ -183,18 +135,17 @@ Build in dependency order. The compiler checks the local source and
 compares each dependency's compiled output without running it.
 
 ```sh
-lykn compile outcome.lykn -o outcome.js
-lykn compile replies.lykn --type-interfaces replies.json -o replies.js
-lykn check display.lykn --type-interfaces display.json
-lykn compile display.lykn --type-interfaces display.json -o display.js
+lykn compile outcome.lykn --producer-modules replies.json -o outcome.js
+lykn compile replies.lykn --producer-modules replies.json -o replies.js
+lykn check display.lykn --resolved-modules replies.json
+lykn compile display.lykn --resolved-modules replies.json -o display.js
 deno run --no-config display.js
 ```
 
 Expect `3 0`. Try changing `answer:Rejected` to `answer:Unknown` in the
 pattern and repeat the check. The compiler knows which cases belong to
 this owner. It still needs separate evidence about what an arbitrary
-imported function returns. The explicit v1 route covers ordinary ADTs
-with no type parameters.
+imported function returns.
 
 ### One receipt, two names
 
@@ -243,9 +194,8 @@ whether `Bill` and `Receipt` share a definition.
 ```
 
 The two producers need a build description. Save this as `modules.json`.
-The first entry asks Lykn to freeze the outer case. The second module
-only forwards a binding. Its own default profile cannot change the
-case created by `Receipt`.
+The first entry defines the owner. The second forwards a binding.
+A forwarded case retains its original owner and frozen fields.
 
 ```json
 {
@@ -253,13 +203,11 @@ case created by `Receipt`.
     {
       "source": "receipt.lykn",
       "output": "receipt.js",
-      "profile": { "kind": "frozen-outer", "owner": "Receipt" },
       "assertions": "checked"
     },
     {
       "source": "billing.lykn",
       "output": "billing.js",
-      "profile": { "kind": "mutable" },
       "assertions": "checked"
     }
   ]
@@ -301,7 +249,6 @@ the `modules` array in `modules.json`.
 {
   "source": "receipt.lykn",
   "output": "other.js",
-  "profile": { "kind": "frozen-outer", "owner": "Receipt" },
   "assertions": "checked"
 }
 ```
@@ -329,8 +276,9 @@ two installations share a type.
 
 ### A frozen case crosses a module boundary
 
-The same `outcome.lykn` can be built with the private frozen-outer
-producer trial. Choose a new output directory for the pair:
+The compiler can also write a separate package for a single exported
+monomorphic owner. Use a fresh directory for this experiment. Ordinary
+compilation already freezes cases.
 
 ```sh
 mkdir -p target/f1-export-trial
@@ -367,13 +315,13 @@ an object still shares that object with other references, as the
 [reading experiment](../chapter14/4-interop-spectrum.html#try-a-frozen-outer-reading)
 shows.
 
-The trial's generated owner and case exports have a v2 prefix. Ordinary
-producers use the v1 names. Application code can keep importing the
+Both the separate package and ordinary compilation use v2 names for
+the generated owner and case exports. Application code imports the
 `Outcome` namespace. A forwarding module can rename that binding and
 still expose the same constructor and singleton. Loading an independent
-copy evaluates a new owner. The trial is a local JavaScript and
-TypeScript package exercise. Lykn's trusted imported-owner analysis
-uses its own evidence rules.
+copy evaluates a new owner. The standalone package exercises the JS
+and TypeScript boundary. Use a source manifest when a Lykn consumer
+needs verified type information.
 
 ### A verified helper
 
@@ -438,19 +386,16 @@ Save the producer description as `helpers.json`.
     {
       "source": "receipt.lykn",
       "output": "receipt.js",
-      "profile": { "kind": "frozen-outer", "owner": "Receipt" },
       "assertions": "checked"
     },
     {
       "source": "helper.lykn",
       "output": "helper.js",
-      "profile": { "kind": "mutable" },
       "assertions": "checked"
     },
     {
       "source": "shop.lykn",
       "output": "shop.js",
-      "profile": { "kind": "mutable" },
       "assertions": "checked"
     }
   ]
@@ -493,9 +438,10 @@ counts if the importing module never calls the function it names.
 
 If a JavaScript host reports `use @lykn/lang/modules or
 @lykn/browser/modules for v2`, it needs the module compiler entry.
-Here v2 names the **type interface format**. The producer separately
-chooses whether fields are writable. Changing a version number in a
-file cannot make the installed JavaScript match a different contract.
+Here v2 names the **type interface format**. The producer's runtime
+representation has its own version. New builds freeze the case by
+default. Changing a version number in a file cannot change the
+JavaScript that a loader runs.
 
 ### Keep Import Lists Explicit
 
