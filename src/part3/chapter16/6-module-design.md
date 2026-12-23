@@ -291,6 +291,41 @@ declarations and explicit type exports, and the forwarding module to
 named imports and exports. This route gives no guarantee about values
 returned by an arbitrary imported function.
 
+### A second installation
+
+Try building the same source at a second URL. Append this entry to
+the `modules` array in `modules.json`.
+
+```json
+{
+  "source": "receipt.lykn",
+  "output": "other.js",
+  "profile": { "kind": "frozen-outer", "owner": "Receipt" },
+  "assertions": "checked"
+}
+```
+
+Save this as `other-display.lykn`. The type arguments agree. Will
+the last binding still work?
+
+```lisp,compile-fail
+(import "./billing.js" (Bill))
+(import "./other.js" ((alias Receipt Other)))
+
+(bind (:Other :string) paid (Other:Issued "paid"))
+(bind (:Bill :string) invoice paid)
+```
+
+```sh
+lykn compile receipt.lykn --producer-modules modules.json -o other.js
+lykn check other-display.lykn --resolved-modules modules.json
+```
+
+Expect the check to reject the assignment. Follow the imports back
+to their definitions. `Bill` still comes from `receipt.js`, while
+`Other` comes from `other.js`. Renaming the import cannot make those
+two installations share a type.
+
 ### A frozen case crosses a module boundary
 
 The same `outcome.lykn` can be built with the private frozen-outer
