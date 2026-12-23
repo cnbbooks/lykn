@@ -242,22 +242,28 @@ successful branch uses that same value directly in `Option:Some`.
     (Option:Some candidate)
     Option:None))
 
+;; The host can change after we have captured its value.
+(set! host:grams "changed")
 (console:log
   (match reading
     ((Option:Some grams) (show-grams grams))
     (Option:None "invalid measurement")))
+(console:log host:grams)
 ```
 
-This prints `0 g`. Change the JSON number to the string `"0"` and it
-prints `invalid measurement`. NaN also goes to `None`. It is the
-JavaScript number that fails strict equality with itself.
+This prints `0 g` and then `changed`. Change the JSON number to the
+string `"0"` and it prints `invalid measurement` and then `changed`.
+NaN also goes to `None`. It is the JavaScript number that fails strict
+equality with itself. The check accepts infinities. Use
+`Number:isFinite` as well if the measurement must be finite.
 
 The type and equality checks remain in stripped output. The compiler
 uses them together for the direct payload in the successful branch.
 Use `candidate` there so the constructor receives the value the guard
 already checked. Reading `host:grams` again could return something
 different. The new case holds the checked number while other names
-that point to the host object still see that object's state.
+that point to the host object still see that object's state. The write
+in this example changes the host after the case has been constructed.
 
 ### The Principle
 

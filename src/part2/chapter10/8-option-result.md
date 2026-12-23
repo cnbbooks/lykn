@@ -216,6 +216,51 @@ That branch supplies no result. The initializer has the same missing
 error type as a lone `Result:Ok 42`. A complete typed binding can
 still supply that type.
 
+### Give both match arms an expected result
+
+A shipping desk can get a weight or a reason for failure. The match
+selects a case, and the surrounding binding specifies the whole
+result type. The success arm supplies a number and the failure arm
+supplies a string. Try changing `Choice:Good` to `Choice:Bad` in the
+binding for `choice`.
+
+```lisp,run
+(type Choice Good Bad)
+(type (Result T E) (Ok :T value) (Err :E error))
+
+(bind choice Choice:Good)
+(bind (:Result :number :string) reply
+  (match choice
+    (Choice:Good (Result:Ok 42))
+    (Choice:Bad (Result:Err "weight unavailable"))))
+
+(console:log
+  (match reply
+    ((Result:Ok grams) (template grams " g"))
+    ((Result:Err reason) reason)))
+```
+
+This prints `42 g`. With `choice` set to `Choice:Bad`, it prints
+`weight unavailable`. The expected `(:Result :number :string)`
+flows into each normal arm. Both slots describe the same result type
+even though each constructor carries only one of them.
+
+What if the failure arm returns a number? This version is rejected
+because the error slot expects a string.
+
+```lisp,compile-fail
+(type Choice Good Bad)
+(type (Result T E) (Ok :T value) (Err :E error))
+(bind choice Choice:Good)
+(bind (:Result :number :string) reply
+  (match choice
+    (Choice:Good (Result:Ok 42))
+    (Choice:Bad (Result:Err 9))))
+```
+
+Use `(Result:Err "weight unavailable")` for that arm. A throwing
+arm supplies no normal result and contributes no type argument.
+
 ### Pass the expected type inside
 
 A parcel inspection can itself find no measurement. A successful
