@@ -44,7 +44,7 @@ Imagine you've just written `(double 21)`. You know how to call the
 function. How much of that call should you copy into its definition?
 
 It's tempting to put `(double n)` after `func`. Try checking this
-deliberately broken definition in a file of its own.
+definition in a file of its own.
 
 ```lisp,skip
 (func (double n)
@@ -53,10 +53,10 @@ deliberately broken definition in a file of its own.
   :body (* 2 n))
 ```
 
-The compiler expects a function name where it finds the list
-`(double n)`. Look one line down. The `:args` clause already tells us
-what to call the input and what kind of value it should hold. Leave
-just the name after `func`.
+Lykn reads the second name in `(double n)` as a **type parameter**.
+Look one line down. The `:args` clause already names the input `n`
+and fixes its type at `:number`. Nothing in the signature uses a
+type called `:n`. Leave just the name after `func`.
 
 ```lisp,run
 (func double
@@ -70,6 +70,64 @@ just the name after `func`.
 This prints `42`. Read the two occurrences of `double` aloud. The first
 names the operation. The second applies it to 21. Only the second needs
 a pair of parentheses around the name and its argument.
+
+### What can a caller choose?
+
+Suppose we want to pass a parcel weight through a function unchanged.
+Tomorrow we'll need the same operation for the parcel's label. We could
+write `:any` in both places, but then the signature would let us take
+in a weight and return a label. How do we say that the two types agree?
+
+```lisp,run
+(func (identity A)
+  :args (:A value)
+  :returns :A
+  :body value)
+
+(bind :number weight (identity 42))
+(bind :string label (identity "tea"))
+(console:log weight label)
+```
+
+This prints `42 tea`. Read the head as “identity, for a type A”.
+Both occurrences of `:A` refer to that one choice. The first call
+chooses a number. The second gets a fresh choice. There is still just
+one argument at each call, and just one JavaScript function.
+
+Try checking this definition in a file by itself.
+
+```lisp,skip
+(func (always-42 A)
+  :args (:A value)
+  :returns :A
+  :body 42)
+```
+
+There are no calls in the file. Why does the compiler object? Imagine
+choosing `:string` for A. The function would owe us a string and give
+us a number. Calling it only with numbers would leave that problem
+in place. Return `value` to keep the original promise. If the
+answer really is always 42, write a function that returns `:number`.
+
+You can also choose the type once and give that choice a name.
+
+```lisp,run
+(func (identity A) :args (:A value) :returns :A :body value)
+(bind (:function (:number) :number) copy-weight identity)
+(console:log (copy-weight 42))
+```
+
+The inner list gives the input types. The last `:number` gives the
+result. Calling `(copy-weight "tea")` now fails the check. Call
+`identity` directly for the label. [Section 10.2](../chapter10/2-type.html)
+shows how a result can supply the choice even when there are no inputs.
+
+Keep generic definitions at the top level of one file. Use a single
+synchronous clause, a fixed list of named inputs and an explicit
+`:returns`. Defaults, rest arguments, overloads and exports aren't
+available for these definitions. The compiler checks the relationship
+in your source. There is no runtime argument or JavaScript type check
+for A itself.
 
 ### The Clause Structure
 

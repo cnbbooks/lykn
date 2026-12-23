@@ -110,6 +110,37 @@ slot. Try `lykn check` on this declaration by itself.
 the slot from its fields and how a typed binding can supply missing
 arguments.
 
+### When the result chooses the type
+
+An empty scale has no weight to report. Can we describe the missing
+reading before we have a number? Here's a function with no inputs.
+
+```lisp,run
+(type (Option T) (Some :T value) None)
+
+(func (empty-option A)
+  :args ()
+  :returns (:Option :A)
+  :body Option:None)
+
+(bind (:Option :number) weight (empty-option))
+(bind (:Option :string) label (empty-option))
+(console:log (= weight label))
+```
+
+This prints `true`. The two bindings describe different kinds of
+answers. Both hold the very same empty case. The compiler gets the
+missing type from each binding, so the function needs no extra argument.
+
+Try replacing the weight binding with `(bind weight (empty-option))`.
+There is no input and no expected result type, so the compiler cannot
+choose A. Put `(:Option :number)` back on the binding. A later use
+of `weight` can't make that choice for an earlier call.
+
+Compare this with [the two calls to identity](../chapter7/1-func.html).
+In both examples the caller gets to choose the type. Here the result
+is the only place that can tell us what the caller chose.
+
 ### What does the function return?
 
 A station sends a temperature of 17 degrees. Should a function that
