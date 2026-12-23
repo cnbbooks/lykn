@@ -84,6 +84,118 @@ case bindings. Inline `(export (type ...))` remains a compatibility form. Use
 the explicit request for a new producer whose public API is the whole ADT.
 Lykn resolves the type request against the declaration in the same module.
 
+### Match through a renamed import
+
+Suppose another module calls the same type `Reply`. Save this forwarding
+module as `replies.lykn` beside `outcome.lykn`.
+
+```lisp
+(import "./outcome.js" ((alias Outcome Reply)))
+(exports Reply)
+```
+
+Now save this as `display.lykn`. We can choose a local name again.
+First try `lykn check display.lykn` on its own. Expect an unknown owner
+error for `answer`. The compiler can see the import but cannot tell which
+cases belong to it until we supply the graph below.
+
+```lisp,compile-fail
+(import "./replies.js" ((alias Reply answer)))
+
+(func count-items :args (:answer reply) :returns :number :body
+  (match reply
+    ((answer:Accepted count) count)
+    (answer:Rejected 0)))
+
+(console:log (count-items (answer:Accepted 3))
+             (count-items answer:Rejected))
+```
+
+Who declared `answer:Accepted`? Follow `answer` to `Reply`, then to
+`Outcome`. All three names lead to one declaration. Its owner token
+travels with the export. A second copy of the same file loaded at a
+different URL creates a different owner, even with identical source.
+
+For this experiment we supply the compiler with the route explicitly.
+Save the following as `replies.json`. Each module has an ID for this
+build. The import records the exact text from the source. Both exports
+refer to the original definition, with different JavaScript names.
+
+```json
+{
+  "schema": "lykn.type-interfaces", "version": 1,
+  "runtimeAbi": "lykn.adt.v1", "currentModuleId": "replies",
+  "modules": [
+    {
+      "moduleId": "outcome", "imports": [],
+      "typeDefinitions": [{
+        "ownerRef": {"moduleId": "outcome", "declarationId": "Outcome"},
+        "name": "Outcome", "visibility": "public",
+        "cases": [
+          {"name": "Accepted", "fields": [
+            {"name": "count", "type": {"kind": "builtin", "keyword": "number"}}
+          ]},
+          {"name": "Rejected", "fields": []}
+        ]
+      }],
+      "exports": [{
+        "name": "Outcome",
+        "ownerRef": {"moduleId": "outcome", "declarationId": "Outcome"},
+        "namespaceExport": "Outcome",
+        "ownerTokenExport": "__lykn_adt_v1_owner_Outcome",
+        "caseExports": {
+          "Accepted": "__lykn_adt_v1_case_Outcome_Accepted",
+          "Rejected": "__lykn_adt_v1_case_Outcome_Rejected"
+        }
+      }]
+    },
+    {
+      "moduleId": "replies",
+      "imports": [{"specifier": "./outcome.js", "targetModuleId": "outcome"}],
+      "typeDefinitions": [],
+      "exports": [{
+        "name": "Reply",
+        "ownerRef": {"moduleId": "outcome", "declarationId": "Outcome"},
+        "namespaceExport": "Reply",
+        "ownerTokenExport": "__lykn_adt_v1_owner_Reply",
+        "caseExports": {
+          "Accepted": "__lykn_adt_v1_case_Reply_Accepted",
+          "Rejected": "__lykn_adt_v1_case_Reply_Rejected"
+        }
+      }]
+    }
+  ]
+}
+```
+
+Copy it to `display.json`, change `currentModuleId` to `"display"`
+and append this third record to the `modules` array.
+
+```json
+{
+  "moduleId": "display",
+  "imports": [{"specifier": "./replies.js", "targetModuleId": "replies"}],
+  "typeDefinitions": [], "exports": []
+}
+```
+
+Build in dependency order. The compiler checks the local source and
+compares each dependency's compiled output without running it.
+
+```sh
+lykn compile outcome.lykn -o outcome.js
+lykn compile replies.lykn --type-interfaces replies.json -o replies.js
+lykn check display.lykn --type-interfaces display.json
+lykn compile display.lykn --type-interfaces display.json -o display.js
+deno run --no-config display.js
+```
+
+Expect `3 0`. Try changing `answer:Rejected` to `answer:Unknown` in the
+pattern and repeat the check. The compiler knows which cases belong to
+this owner. It still needs separate evidence about what an arbitrary
+imported function returns. The explicit v1 route covers ordinary ADTs
+with no type parameters.
+
 ### A frozen case crosses a module boundary
 
 The same `outcome.lykn` can be built with the private frozen-outer
