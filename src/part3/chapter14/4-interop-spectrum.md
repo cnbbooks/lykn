@@ -265,6 +265,53 @@ different. The new case holds the checked number while other names
 that point to the host object still see that object's state. The write
 in this example changes the host after the case has been constructed.
 
+### What may the callback assume?
+
+The scale is a JavaScript object. A callback that formats a number
+can be very small once we've checked what the device sent. Here's
+the [label printer from Chapter 10](../../part2/chapter10/8-option-result.html)
+with the device attached.
+
+```lisp,run
+(type (Result T E) (Ok :T value) (Err :E error))
+
+(func (map-result A B E)
+  :args ((:Result :A :E) result
+         (:function (:A) :B) transform)
+  :returns (:Result :B :E)
+  :body
+  (match result
+    ((Result:Ok value) (Result:Ok (transform value)))
+    ((Result:Err problem) (Result:Err problem))))
+
+(bind host (JSON:parse "{\"grams\":42}"))
+(bind candidate host:grams)
+(bind (:Result :number :string) reading
+  (if (and (= (js:typeof candidate) "number") (= candidate candidate))
+    (Result:Ok candidate)
+    (Result:Err "invalid reading")))
+
+(bind (:Result :string :string) label
+  (map-result reading (fn (:number grams) (template grams " g"))))
+
+(console:log
+  (match label
+    ((Result:Ok text) text)
+    ((Result:Err problem) problem)))
+```
+
+Try changing the JSON to `{"grams":"42"}`. The label now reads
+`invalid reading`. Why didn't the callback turn the string into
+`42 g`? The check put the string on the failure path before the
+callback got a chance to run.
+
+Two different promises are at work. Our check examines a value
+at run time. The type of `map-result` connects that checked number
+to the input of the callback and carries the same error type through.
+Writing `:number` on a callback can't validate a device. And knowing
+what a callback returns tells us nothing about which other objects
+it might change.
+
 ### The Principle
 
 Push as much code as possible toward the pure surface end. Use interop for the boundary — the thin layer where Lykn meets the JS world. Keep the interior functional.
@@ -275,4 +322,12 @@ reviewer should follow those references as well. For ADT matches, the compiler
 keeps only the local owner evidence it can still establish; the payload needs
 its own check after an outside write.
 
-This is the same principle as Elm's ports, Haskell's IO monad, or Rust's `unsafe` blocks: a safe interior with controlled, marked exits. Lykn's version is lighter — no monad, no type-level enforcement — but the architectural guidance is the same. Safety by default. Escape by choice.
+Imagine saving a reading, calling a handler, then returning the reading
+you saved. A number is still the same number. A parcel object might
+also be reachable through a name the handler captured. If it changed the parcel's
+weight, what would your old check tell you about the new value?
+
+Keep a checked number when that's what you need. If you need the
+parcel as it stands after the call, read and check the field again.
+A generic parameter such as `A` alone can't tell the compiler which
+of those two situations you're in.

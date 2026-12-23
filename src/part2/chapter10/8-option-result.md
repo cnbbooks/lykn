@@ -310,6 +310,60 @@ it flows from the parameter into the argument. Try replacing the last
 argument with `(Option:Some "unknown")`. The call supplies a string
 where the parameter requires a number.
 
+### Which slot changes?
+
+The scale reports a number of grams. The shipping label needs text.
+If the scale is offline, we already have the message we want. Would
+you make the label printer handle both cases every time?
+
+```lisp,run
+(type (Result T E) (Ok :T value) (Err :E error))
+
+(func (map-result A B E)
+  :args ((:Result :A :E) result
+         (:function (:A) :B) transform)
+  :returns (:Result :B :E)
+  :body
+  (match result
+    ((Result:Ok value) (Result:Ok (transform value)))
+    ((Result:Err problem) (Result:Err problem))))
+
+(bind (:Result :number :string) reading (Result:Ok 42))
+(bind (:Result :string :string) label
+  (map-result reading (fn (:number grams) (template grams " g"))))
+
+(console:log
+  (match label
+    ((Result:Ok text) text)
+    ((Result:Err problem) problem)))
+```
+
+This prints `42 g`. Trace the three letters through the definition.
+`A` is what the scale gave us. The callback takes that number and
+produces `B`, the text. Now put a finger on every `E` in the signature.
+The error travels from the input to the output without ever visiting
+the callback.
+
+Try `(Result:Err "offline")` in place of `(Result:Ok 42)`. The program
+prints `offline`. Leave it that way and change the callback parameter
+to `:string grams`. Would that make any difference at run time?
+
+The callback would never run. Yet the compiler rejects the call.
+The first argument says that a successful reading carries a number.
+The callback says it accepts a string. Both claims have to agree
+before we can use this function with *any* reading of that type.
+Restore `:number grams` to keep that promise.
+
+When a step can itself fail, its callback returns another result.
+An `and-then` helper can pass that result along directly, provided the
+two steps agree on the error type. If one device gives you an error
+code and the other gives you a message, convert the code explicitly
+before joining the steps. The example `examples/surface/result-pipeline.lykn`
+in the language repository does this with a local `map-error` function.
+
+[Chapter 14](../../part3/chapter14/4-interop-spectrum.html) starts
+one step earlier. How do we know the scale actually gave us a number?
+
 ### A fixed case field can hold a changing reading
 
 Two questions can share one empty case. A present reading raises a
