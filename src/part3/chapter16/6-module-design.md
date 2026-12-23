@@ -288,8 +288,9 @@ A second copy of `receipt.js` loaded at a different URL defines a
 different owner, even if every byte matches. If you want two names for
 one type, forward the binding. Keep the direct producer to type
 declarations and explicit type exports, and the forwarding module to
-named imports and exports. This route gives no guarantee about values
-returned by an arbitrary imported function.
+named imports and exports. Values returned by an arbitrary imported
+function need separate evidence. The next helper lesson shows how the
+resolved-module route establishes it for a restricted source body.
 
 ### A second installation
 
@@ -373,6 +374,113 @@ still expose the same constructor and singleton. Loading an independent
 copy evaluates a new owner. The trial is a local JavaScript and
 TypeScript package exercise. Lykn's trusted imported-owner analysis
 uses its own evidence rules.
+
+### A verified helper
+
+The [previous receipt definition](#one-receipt-two-names) gives us
+`Receipt<T>` with an issued case and a pending case. Can a helper choose
+between them while the caller still matches the result exhaustively? The
+resolved-module route checks the helper's source and the arguments at each
+call. Save the existing definition as `receipt.lykn`, then save the four
+files below under the names shown.
+
+In `helper.lykn` the boolean selects a constructor. Both exits must
+produce the declared application, even when one branch appears unlikely.
+Standalone compilation fails because the imported owner needs the manifest.
+
+```lisp,compile-fail
+(import "./receipt.js" (Receipt))
+
+(func (issue T)
+  :args (:boolean ready :T value)
+  :returns (:Receipt :T)
+  :body (if ready (Receipt:Issued value) Receipt:Pending))
+
+(exports issue)
+```
+
+In `shop.lykn`, forward the callable under a new name.
+
+```lisp
+(import "./helper.js" ((alias issue sell)))
+(exports sell)
+```
+
+In `counter.lykn`, call the forwarded helper with two different type
+arguments and match both results. Standalone checking needs the manifest
+to resolve the owner in the patterns.
+
+```lisp,compile-fail
+(import "./receipt.js" (Receipt))
+(import "./shop.js" (sell))
+
+(bind paid (sell true "paid"))
+(bind waiting (sell false 42))
+
+(bind message
+  (match paid
+    ((Receipt:Issued text) text)
+    (Receipt:Pending "pending")))
+
+(bind total
+  (match waiting
+    ((Receipt:Issued amount) amount)
+    (Receipt:Pending 0)))
+
+(console:log message total)
+```
+
+Save the producer description as `helpers.json`.
+
+```json
+{
+  "modules": [
+    {
+      "source": "receipt.lykn",
+      "output": "receipt.js",
+      "profile": { "kind": "frozen-outer", "owner": "Receipt" },
+      "assertions": "checked"
+    },
+    {
+      "source": "helper.lykn",
+      "output": "helper.js",
+      "profile": { "kind": "mutable" },
+      "assertions": "checked"
+    },
+    {
+      "source": "shop.lykn",
+      "output": "shop.js",
+      "profile": { "kind": "mutable" },
+      "assertions": "checked"
+    }
+  ]
+}
+```
+
+Standalone compilation of the helper lacks the imported owner evidence.
+The manifest lets Lykn rebuild the dependency chain and check the actual
+source-backed products. Stage in dependency order, then check and run the
+consumer in the same directory.
+
+```sh
+lykn compile receipt.lykn --producer-modules helpers.json -o receipt.js
+lykn compile helper.lykn --producer-modules helpers.json -o helper.js
+lykn compile shop.lykn --producer-modules helpers.json -o shop.js
+lykn check counter.lykn --resolved-modules helpers.json
+lykn compile counter.lykn --resolved-modules helpers.json -o counter.js
+deno run --no-config counter.js
+```
+
+Expect `paid 0`. The first call returns an issued string receipt and the
+second returns a pending numeric receipt. Remove the first pending arm and
+check again. The match needs both cases. The forwarding name preserves the
+original callable and owner identities. Each call checks its own arguments.
+
+An ordinary foreign function can advertise a similar return type in a
+declaration. That declaration supplies no source proof of the returned
+owner or its type argument. For unknown values, keep a fallback and validate
+the fields you use. See the [interop example](../chapter14/4-interop-spectrum.html)
+for a runnable boundary check.
 
 ### Keep Import Lists Explicit
 

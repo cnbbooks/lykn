@@ -8,7 +8,7 @@ choose the entry that fits its job.
 | Entry | What it does | Approximate gzip size |
 | --- | --- | ---: |
 | `lykn-browser.js` | Compiles ordinary code and runs Lykn script tags | 112 KiB |
-| `lykn-browser-modules.js` | Compiles modules from inputs supplied by a host | 121 KiB |
+| `lykn-browser-modules.js` | Compiles modules from inputs supplied by a host | 123 KiB |
 
 These are standalone measurements from a 0.6 development build. The
 second file contains its own compiler. Loading both transfers both

@@ -449,6 +449,20 @@ narrow route remain outside it.
 possible nested payload combinations. Include a fallback when those
 combinations are not handled explicitly.
 
+### Follow the result through a helper
+
+Direct construction of `(:Receipt :string)` can establish the owner
+and payload type. A verified imported call can establish the same facts
+when the source-backed module route checks the helper's exits and the
+actual arguments. The caller can then cover both `Receipt:Issued` and
+`Receipt:Pending`, with a string payload in the issued arm.
+
+A foreign declaration can describe a similar result. Its return annotation
+alone supplies no proof of the owner or type argument. Keep an explicit
+fallback for unknown values and validate the fields before using them.
+The [module lesson](../../part3/chapter16/6-module-design.html#a-verified-helper) stages the
+verified call and shows how to remove an arm to observe the diagnostic.
+
 ### The Escape Hatch
 
 When partial handling is intentional, say what should happen for the remaining

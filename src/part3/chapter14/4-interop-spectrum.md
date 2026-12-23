@@ -312,6 +312,54 @@ Writing `:number` on a callback can't validate a device. And knowing
 what a callback returns tells us nothing about which other objects
 it might change.
 
+### Check an ordinary foreign result
+
+Direct construction establishes an owner and its applied type in checked
+Lykn. A verified imported helper can establish those facts at a checked
+call. A foreign declaration describes an expected shape. A recognizable
+tag, a runtime check or an erased type parameter alone cannot establish
+the full source-backed owner and argument evidence.
+
+Try the ordinary interop route in a fresh directory. Save the following
+as `foreign.js`. Its result deliberately disagrees with the declaration.
+
+```js
+export function issue() {
+  return { tag: "Issued", value: 42 };
+}
+```
+
+The accompanying `foreign.d.ts` describes the intended API.
+
+```ts
+export function issue(): { tag: "Issued"; value: string } | { tag: "Pending" };
+```
+
+Save this as `consumer.lykn`. Capture the result and its payload once.
+An accessor can return a different value on each read. The fallback
+handles a missing result or an unexpected payload.
+
+```lisp
+(import "./foreign.js" (issue))
+(bind candidate (issue))
+(console:log
+  (if (and (!= candidate null) (!= candidate undefined)
+           (= candidate:tag "Issued"))
+    (do
+      (bind value candidate:value)
+      (if (= (js:typeof value) "string") value "invalid receipt"))
+    "invalid receipt"))
+```
+
+```sh
+lykn compile consumer.lykn -o consumer.js
+deno run --no-config consumer.js
+```
+
+The output is `invalid receipt`. Change the foreign value to a string
+and run again. The check validates that field for this use. It grants
+no nominal owner identity or general guarantee about future writes.
+
 ### The Principle
 
 Push as much code as possible toward the pure surface end. Use interop for the boundary — the thin layer where Lykn meets the JS world. Keep the interior functional.
