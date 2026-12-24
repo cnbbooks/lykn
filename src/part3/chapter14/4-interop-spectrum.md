@@ -321,6 +321,10 @@ deno run --no-config consumer.js
 The output is `invalid receipt`. Change the foreign value to a string
 and run again. The check validates that field for this use. It grants
 no nominal owner identity or general guarantee about future writes.
+To bring that field into your own generic family, pass the checked
+value to your constructor. If you match the foreign object directly
+against generic cases, include an unguarded fallback as in the
+[JSON receipt example](../../part2/chapter10/7-exhaustiveness.html).
 
 ### The Principle
 

@@ -425,7 +425,9 @@ An ordinary foreign function can advertise a similar return type in a
 declaration. That declaration supplies no source proof of the returned
 owner or its type argument. For unknown values, keep a fallback and validate
 the fields you use. See the [interop example](../chapter14/4-interop-spectrum.html)
-for a runnable boundary check.
+for a runnable boundary check. Compare that with the
+[JSON receipt](../../part2/chapter10/7-exhaustiveness.html).
+There, even listing both variants leaves the foreign input uncovered.
 
 #### Rebuild the dependency chain
 

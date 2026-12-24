@@ -457,6 +457,26 @@ fallback for unknown values and validate the fields before using them.
 The [module lesson](../../part3/chapter16/6-module-design.html#a-verified-helper) stages the
 verified call and shows how to remove an arm to observe the diagnostic.
 
+Try a value whose fields look familiar.
+
+```lisp,run
+(type (Receipt T) (Issued :T value) Pending)
+
+(let (response (JSON:parse "{\"tag\":\"Issued\",\"value\":42}"))
+  (console:log
+    (match response
+      ((Receipt:Issued _) "issued")
+      (Receipt:Pending "pending")
+      (_ "foreign"))))
+```
+
+This prints `foreign`. Parsing JSON gives you the fields in the text.
+Only a constructor can supply the missing `Receipt` identity.
+Delete the last arm and check again. Even with both variants listed,
+the match needs an unguarded fallback because the compiler cannot
+establish that the subject belongs to this generic family. A guard
+on the last arm could fail too.
+
 ### The Escape Hatch
 
 When partial handling is intentional, say what should happen for the remaining
