@@ -58,6 +58,11 @@ greet("World");  // → "Goodbye, World!" — surprise!
 
 In Lykn, both `bind` and surface `let` create immutable bindings. A closure's captured binding cannot later be reassigned. If it holds a cell, the contained value can change explicitly; if it holds an object, the object's properties retain ordinary JavaScript semantics. Binding immutability keeps the name stable without freezing every referenced value.
 
+The factories above return a broad `:function`. Their results remain
+callable, but the return annotation does not preserve an exact input
+and result signature. For a local callback whose signature you want
+to retain through an alias, see [Functions as Values](8-functions-as-values.html).
+
 ### The Lambda Papers Connection
 
 Closures are what make lambda powerful. A lambda that can't capture its environment is just a code block — useful for control flow, but not for abstraction. A lambda that captures its environment is something richer: it has state (the captured bindings) and behaviour (the body). This is the insight Steele and Sussman articulated in the Lambda Papers: actors and lambdas are the same thing. An object with one method is a closure. A closure with mutable state is an object. The difference is syntax, not substance.
