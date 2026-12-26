@@ -10,7 +10,9 @@ Lykn's surface language has no `this`. The keyword doesn't exist in the surface 
 
 `this` binding is the source of BugAID pattern #10 — one of the most frequently reported JavaScript confusions. Extracting a method loses its context: `const fn = obj.greet; fn()` produces `undefined` for `this.name`. Event handlers, callbacks, `setTimeout`, `Promise.then` — all of these silently rebind `this` in ways that surprise even experienced developers.
 
-Lykn eliminates the entire hazard by not providing the form.
+Surface functions have no `this`. A JavaScript method obtained through
+interop can still depend on its receiver, so extracting it can lose
+that receiver.
 
 ### The Escape Hatch
 
@@ -19,3 +21,11 @@ If you need `this` for JS interop — calling a library that expects method-styl
 ### The Alternative
 
 In surface Lykn, the patterns that require `this` in JavaScript — objects with methods that reference their own state — are handled with closures and `obj`. An object with methods that close over shared state is more explicit, more composable, and immune to binding confusion. Chapter 12 (Objects) shows how.
+
+For a receiver-dependent host method, keep the call on the receiver.
+
+```lisp,run
+(import "@lykn/consl" consl)
+(bind upper (fn (:string text) (text:to-upper-case)))
+(consl:log (upper "hello")) ;; HELLO
+```

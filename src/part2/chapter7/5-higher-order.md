@@ -62,3 +62,7 @@ Higher-order functions are how you build abstractions without classes. Instead o
 ```
 
 The function doesn't know what `f` does. It doesn't need to. It just applies it twice. This is the composability that makes functional programming powerful — small, generic functions combined into complex behaviours.
+
+To save a fixed sequence, return a closure that calls each stage in
+order. Chapter 13's threading section compares that closure with a
+local two-stage composer and immediate threading.

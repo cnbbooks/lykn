@@ -3,9 +3,10 @@
 Threading with nil short-circuiting. If any step produces `null` or `undefined`, the chain stops and returns the nil value.
 
 ```lisp
-(some-> config
-  (get :database)
-  (get :host))
+(import "@lykn/consl" consl)
+(bind config (obj :database (obj :host "localhost")))
+(consl:log (some-> config (get :database) (get :host))) ;; localhost
+(consl:log (some-> null (get :database) (get :host))) ;; null
 ```
 
 ```javascript
@@ -23,6 +24,23 @@ Threading with nil short-circuiting. If any step produces `null` or `undefined`,
 ### How It Works
 
 The compiler wraps `some->` in an IIFE with sequential bindings. After each step, a `== null` check short-circuits the chain if the value is null or undefined.
+
+`some->>` inserts the value last. Zero and false continue through
+either form.
+
+```lisp,run
+(import "@lykn/consl" consl)
+(func prefix-text :args (:string label :string value) :returns :string
+  :body (template label value))
+(bind visits #a())
+(func mark :args (:any value) :returns :any :body
+  (visits:push value)
+  value)
+(consl:log (some->> "x" (prefix-text "A") (prefix-text "B"))) ;; BAx
+(consl:log (some->> null (mark)))      ;; null
+(consl:log (some->> undefined (mark))) ;; undefined
+(consl:log (some->> 0 (mark)) (some->> false (mark)) visits:length) ;; 0 false 2
+```
 
 ### The `== null` Exception
 
