@@ -154,6 +154,7 @@
     * [When to Use Cells](part3/chapter13/3-when-to-cell.md)
     * [Threading Macros](part3/chapter13/4-threading.md)
     * [Nil-Safe Threading](part3/chapter13/5-nil-safe.md)
+    * [From Threading to Composition](part3/chapter13/5a-composition.md)
     * [Conditional Binding](part3/chapter13/6-if-let.md)
     * [Immutable Updates](part3/chapter13/7-immutable-updates.md)
     * [Putting It Together](part3/chapter13/8-putting-together.md)

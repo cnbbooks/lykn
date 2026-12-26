@@ -1,6 +1,6 @@
 ## Threading Macros: `->` and `->>`
 
-Pipeline composition. Threading macros take a value and pass it through a series of transformations, eliminating deeply nested function calls.
+Threading macros take a value and pass it through a series of transformations, eliminating deeply nested function calls.
 
 ### `->` Thread-First
 
@@ -63,35 +63,9 @@ form that matches each function's argument order.
 
 ### Saving the Steps
 
-Threading evaluates the supplied value immediately. A closure can
-thread each new input when called.
-
-```lisp,run
-(import "@lykn/consl" consl)
-(bind (:function (:number) :number) add-two (fn (:number n) (+ n 2)))
-(bind (:function (:number) :number) twice (fn (:number n) (* n 2)))
-(bind saved (fn (:number n) (-> n (add-two) (twice))))
-(consl:log (saved 3) (saved 8)) ;; 10 20
-```
-
-For one fixed sequence the closure shows the steps directly. When the
-stages themselves vary, a local helper can return a reusable function.
-Its order is first stage, then second stage.
-
-```lisp,run
-(import "@lykn/consl" consl)
-(func (pipe A B C)
-  :args ((:function (:A) :B) first (:function (:B) :C) second)
-  :returns (:function (:A) :C)
-  :body (fn (:A value) (second (first value))))
-(bind (:function (:number) :number) add-two (fn (:number n) (+ n 2)))
-(bind (:function (:number) :number) twice (fn (:number n) (* n 2)))
-(bind saved (pipe add-two twice))
-(consl:log (saved 3) (saved 8)) ;; 10 20
-```
-
-The helper is defined here in Lykn. Each saved result keeps its
-proved input and result types.
+What if you know the steps today and the input won't arrive until
+tomorrow? [From Threading to Composition](5a-composition.html) shows
+how to save the steps as a function, including steps that can fail.
 
 ### Heritage
 
