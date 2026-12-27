@@ -165,20 +165,133 @@ The first slot is metadata, the second changes from `number` to
 produce envelopes containing `"0"` and `"3"`. This operation passes an
 error through its error branch.
 
-### Validate retries and translate the error
+### Who chooses the error type?
 
-A configuration reader needs to distinguish a missing setting from an
-invalid count. A negative count and a count above ten carry different
-details. Preserve those details in a `RetryError`, then explicitly
-translate that error into the `ConfigError` expected by the next stage.
+> Parameterise over the things that belong to the caller. Make concrete
+> the things that belong to the domain.
 
-The types and functions here are local examples. The `map-error`
-helper changes only the error type. Its typed `wrap` callback supplies
-the conversion needed by `>=>`. The ordinary composition uses a lifted
-function that handles both branches of the Result.
+Suppose our application accepts a retry count from zero to ten. The
+application knows both what a retry count is and why it can be invalid.
+A configuration error can carry the original retry error, so a caller can
+still inspect the count and the limit.
+
+In this example, `RetryError` and `ConfigError` are both concrete.
+We use two local result types because the current compiler cannot yet
+check these ordinary error types inside a generic Result. The separate
+result declarations let us try the adapter today.
 
 ```lisp,run
-;; Read a decoded retry setting from configuration and validate its range.
+(type RetryError
+  :constructors
+  ((NegativeRetries :number value)
+   (ExcessiveRetries :number value :number maximum)))
+
+(type ConfigError
+  :constructors
+  ((MissingField :string path)
+   (InvalidType :string path :string expected)
+   (InvalidRetries :RetryError reason)))
+
+(type RetryResult
+  :constructors ((Ok :number value) (Err :RetryError error)))
+(type ConfigResult
+  :constructors ((Ok :number value) (Err :ConfigError error)))
+
+(func validate-retries
+  :args (:number n)
+  :returns :RetryResult
+  :body
+  (cond
+    ((< n 0) (RetryResult:Err (RetryError:NegativeRetries n)))
+    ((> n 10) (RetryResult:Err (RetryError:ExcessiveRetries n 10)))
+    (:else (RetryResult:Ok n))))
+
+(func map-error
+  :args (:RetryResult result :function convert)
+  :returns :ConfigResult
+  :body
+  (match result
+    ((RetryResult:Ok value) (ConfigResult:Ok value))
+    ((RetryResult:Err problem) (ConfigResult:Err (convert problem)))))
+
+(func check-count
+  :args (:number n)
+  :returns :ConfigResult
+  :body
+  (-> n
+      (validate-retries)
+      (map-error ConfigError:InvalidRetries)))
+
+(console:log (JSON:stringify (check-count 0)))
+(console:log (JSON:stringify (check-count 12)))
+```
+
+Zero comes back as `Ok`. For twelve, follow the nested constructors
+from the inside out.
+
+```text
+ConfigResult:Err
+  ConfigError:InvalidRetries
+    RetryError:ExcessiveRetries 12 10
+```
+
+Look at the last step of `check-count`. We pass the constructor itself
+to `map-error`. It already takes the one argument we want to give it.
+The `:function` annotation checks that the argument is callable. It
+doesn't prove its full signature.
+
+### A configuration reader for two callers
+
+Now put yourself in the library author's shoes. The reader can report a
+missing field and its path without knowing anything about retries. When
+a field fails validation, the caller decides how to describe the problem.
+
+Here is a separate program. One caller records a numeric error code
+for a monitoring system. Another returns a message for a person.
+
+```lisp,run
+(type (ConfigError E)
+  :constructors
+  ((MissingField :string path)
+   (InvalidType :string path :string expected)
+   (InvalidValue :string path :E reason)))
+
+(func (invalid-field E)
+  :args (:string path :E reason)
+  :returns (:ConfigError :E)
+  :body (ConfigError:InvalidValue path reason))
+
+(bind (:ConfigError :number) coded (invalid-field "retries" 17))
+(bind (:ConfigError :string) explained (invalid-field "retries" "above the limit"))
+(console:log (JSON:stringify coded))
+(console:log (JSON:stringify explained))
+```
+
+Both answers identify the field as `"retries"`. In the first, `reason`
+is the number `17`. In the second, it is the string `"above the limit"`.
+Try changing just the annotation on `coded` to `(:ConfigError :string)`.
+The compiler can see that the number and the requested type disagree.
+
+The two callers can choose different types because they are independent.
+Within one Result pipeline, `>>=` keeps the error type fixed. If several
+validators need to report different problems, the application can
+define one validation error type with a constructor for each problem.
+
+### Compose the reader with a validator
+
+Let's use the library design in a complete example. This caller wants
+to keep the offending value and the bound it crossed. The bounds
+checker describes both with the same type parameter. Here we choose
+`:number`. The reader records the field path and lets the caller
+supply the whole bounds error as its reason.
+
+Follow `wrap` and `check-count` below. This time the conversion supplies
+a path as well as a reason, and the generic `map-error` checks the
+callback signature. Both stages can now report the same error type.
+
+```lisp,run
+;; A reusable configuration reader lets its caller choose the reason type.
+;; Here the caller supplies numeric bounds errors for decoded settings.
 (import "@lykn/fp" (>>> >>= >=>))
 (type (Result T E)
   :constructors ((Ok :T value) (Err :E error))
@@ -199,16 +312,16 @@ function that handles both branches of the Result.
     ((Result:Ok value) (Result:Ok value))
     ((Result:Err problem) (Result:Err (convert problem)))))
 
-(type (RetryError N)
-  :constructors ((NegativeRetries :N value)
-                 (ExcessiveRetries :N value :N maximum)))
+(type (BoundsError N)
+  :constructors ((BelowMinimum :N value :N minimum)
+                 (AboveMaximum :N value :N maximum)))
 (type (ConfigError E)
   :constructors ((MissingField :string path)
-                 (InvalidRetries :E reason)))
-
+                 (InvalidType :string path :string expected)
+                 (InvalidValue :string path :E reason)))
 
 (bind trace #a())
-(bind (:function (:string) (:Result :number (:ConfigError (:RetryError :number)))) lookup
+(bind (:function (:string) (:Result :number (:ConfigError (:BoundsError :number)))) lookup
   (fn (:string key)
     (trace:push "L")
     (cond
@@ -216,28 +329,28 @@ function that handles both branches of the Result.
       ((= key "negative") (Result:Ok -1))
       ((= key "high") (Result:Ok 12))
       (:else (Result:Err (ConfigError:MissingField "retries"))))))
-(bind (:function (:number) (:Result :number (:RetryError :number))) validate
+(bind (:function (:number) (:Result :number (:BoundsError :number))) validate
   (fn (:number n)
     (trace:push "V")
     (if (< n 0)
-      (Result:Err (RetryError:NegativeRetries n))
+      (Result:Err (BoundsError:BelowMinimum n 0))
       (if (> n 10)
-        (Result:Err (RetryError:ExcessiveRetries n 10))
+        (Result:Err (BoundsError:AboveMaximum n 10))
         (Result:Ok n)))))
-(bind (:function ((:RetryError :number)) (:ConfigError (:RetryError :number))) wrap
-  (fn ((:RetryError :number) problem)
-    (ConfigError:InvalidRetries problem)))
-(bind (:function (:number) (:Result :number (:ConfigError (:RetryError :number)))) check-count
+(bind (:function ((:BoundsError :number)) (:ConfigError (:BoundsError :number))) wrap
+  (fn ((:BoundsError :number) problem)
+    (ConfigError:InvalidValue "retries" problem)))
+(bind (:function (:number) (:Result :number (:ConfigError (:BoundsError :number)))) check-count
   (fn (:number n) (map-error (validate n) wrap)))
-(bind (:function ((:Result :number (:ConfigError (:RetryError :number)))) (:Result :number (:ConfigError (:RetryError :number)))) lifted
-  (fn ((:Result :number (:ConfigError (:RetryError :number))) r)
+(bind (:function ((:Result :number (:ConfigError (:BoundsError :number)))) (:Result :number (:ConfigError (:BoundsError :number)))) lifted
+  (fn ((:Result :number (:ConfigError (:BoundsError :number))) r)
     (match r
       ((Result:Ok n) (check-count n))
       ((Result:Err e) (Result:Err e)))))
 (bind ordinary (>>> lookup lifted))
 (bind run (>=> lookup check-count))
 ;; Match explicitly for the reference, then compare the three joins.
-(bind (:Result :number (:ConfigError (:RetryError :number))) input (lookup "zero"))
+(bind (:Result :number (:ConfigError (:BoundsError :number))) input (lookup "zero"))
 (bind reference
   (match input
     ((Result:Ok n) (check-count n))
@@ -250,12 +363,12 @@ function that handles both branches of the Result.
 (console:log (trace:join ""))
 
 ;; Error conversion retains the original domain value as its cause.
-(bind (:Result :number (:RetryError :number)) failure (validate -1))
+(bind (:Result :number (:BoundsError :number)) failure (validate -1))
 (bind converted (map-error failure wrap))
 (bind original-reason
   (match failure ((Result:Err reason) reason) (_ null)))
 (bind converted-reason
-  (match converted ((Result:Err (ConfigError:InvalidRetries reason)) reason) (_ null)))
+  (match converted ((Result:Err (ConfigError:InvalidValue _ reason)) reason) (_ null)))
 (console:log (= original-reason converted-reason))
 ```
 
@@ -271,46 +384,6 @@ excessive count. The final `L` stands alone because the missing field
 stops the computation before validation.
 
 The last check prints `true`. The wrapper contains the very same
-retry error we got from validation. Putting `map-error` inside
+bounds error we got from validation. Putting `map-error` inside
 `check-count` matters here. Only validation can produce an invalid
 retry count. A missing field already has the right error type.
-
-For a concrete error type, the constructor itself can be the conversion
-callback. Here the retry error carries the original cause. The check
-compares both the wrapped error and the cause by identity. The
-`:function` annotation checks callability here. It does not check a
-generic callback signature. The generic example above uses a typed
-wrapper for its constructor.
-
-```lisp,run
-(type RetryError :constructors
-  ((NegativeRetries :number value :object cause)
-   (ExcessiveRetries :number value :number maximum :object cause)))
-(type ConfigError :constructors ((InvalidRetries :RetryError reason)))
-(type RetryResult :constructors ((Ok :number value) (Err :RetryError error)))
-(type ConfigResult :constructors ((Ok :number value) (Err :ConfigError error)))
-
-(func map-error
-  :args (:RetryResult result :function convert)
-  :returns :ConfigResult
-  :body
-  (match result
-    ((RetryResult:Ok value) (ConfigResult:Ok value))
-    ((RetryResult:Err problem) (ConfigResult:Err (convert problem)))))
-
-(bind cause (new Error "configuration source"))
-(bind problem (RetryError:NegativeRetries -1 cause))
-(bind failed (RetryResult:Err problem))
-(bind translated (map-error failed ConfigError:InvalidRetries))
-(bind preserved
-  (match translated
-    ((ConfigResult:Err (ConfigError:InvalidRetries reason))
-      (and (= reason problem)
-        (match reason
-          ((RetryError:NegativeRetries value original-cause)
-            (and (= value -1) (= original-cause cause)))
-          (_ false))))
-    (_ false)))
-(if (not preserved) (throw (new Error "cause or reason changed")))
-(console:log preserved)
-```
