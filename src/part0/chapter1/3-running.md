@@ -55,4 +55,35 @@ lykn fmt -w hello.lykn       # format in place
 lykn check hello.lykn        # syntax check
 ```
 
-The formatter produces consistently indented Lykn source. The syntax checker validates well-formedness without the full compilation pipeline. Both are fast — same Rust binary — and have no runtime dependencies.
+The formatter produces consistently indented Lykn source. The checker
+also checks types and other language rules without writing compiled output.
+
+#### Ask Lykn to fill in a return type
+
+Save this function in `limits.lykn`.
+
+```lisp,run
+(func retry-limit
+  :args (:number n)
+  :body (if (< n 0) 0 n))
+
+(console:log (retry-limit -1) (retry-limit 3))
+```
+
+It prints `0 3`. The function returns either zero or the number it was
+given. Both paths establish the same return type. Try previewing the
+annotation before saving it.
+
+```sh
+lykn fmt --add-missing-returns limits.lykn
+lykn fmt --add-missing-returns --write limits.lykn
+```
+
+You'll see `:returns :number` just before `:body`. Only the second command
+edits the file. You can also use `lykn compile --add-missing-returns limits.lykn`
+to get suggestions alongside ordinary compilation.
+
+Lykn leaves the parameters and any return type you wrote alone. It
+can fill in simple scalar results and leaves uncertain cases for you.
+For instance, `(Number "absent")` produces `NaN`. Adding a `:number`
+return check there would turn an ordinary return into an exception.
