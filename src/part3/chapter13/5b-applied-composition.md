@@ -348,7 +348,14 @@ callback signature. Both stages can now report the same error type.
       ((Result:Ok n) (check-count n))
       ((Result:Err e) (Result:Err e)))))
 (bind ordinary (>>> lookup lifted))
+
+;; Save two stages as a function, or name the key and handle one lookup.
 (bind run (>=> lookup check-count))
+(func read-retries
+  :args (:string key)
+  :returns (:Result :number (:ConfigError (:BoundsError :number)))
+  :body (>>= (lookup key) check-count))
+
 ;; Match explicitly for the reference, then compare the three joins.
 (bind (:Result :number (:ConfigError (:BoundsError :number))) input (lookup "zero"))
 (bind reference
@@ -371,20 +378,11 @@ callback signature. Both stages can now report the same error type.
   (match converted ((Result:Err (ConfigError:InvalidValue _ reason)) reason) (_ null)))
 (console:log (= original-reason converted-reason))
 
-;; Compare two ways to read the same key.
-(bind (:function (:string) (:Result :number (:ConfigError (:BoundsError :number))))
-  read-now
-  (fn (:string key) (>>= (lookup key) check-count)))
-
-(func read-retries
-  :args (:string key)
-  :returns :object
-  :body (run key))
-
+;; Compare both readers on a validation failure and a missing field.
 (trace:splice 0)
-(console:log (= (JSON:stringify (read-now "high"))
+(console:log (= (JSON:stringify (run "high"))
                 (JSON:stringify (read-retries "high"))))
-(console:log (= (JSON:stringify (read-now "missing"))
+(console:log (= (JSON:stringify (run "missing"))
                 (JSON:stringify (read-retries "missing"))))
 (console:log (trace:join ""))
 ```
@@ -420,33 +418,18 @@ In `(bind run (>=> lookup check-count))`, neither stage runs until
 you call `run`. There's no need to invent a parameter just to pass it on.
 
 Use `func` when you want to name the parameters, state a contract or
-write the steps that handle one request. Recall how the application's
-`check-count` named its input `n` and threaded it through validation
-and error conversion. You can mix the two styles in the same program.
-Here `read-retries` takes a key and calls the saved pipeline. Its `:object`
-annotation checks only that broad return type. The signature on
-`read-now` also tells us which Result to expect.
-
-What if you want to write the lookup directly in the body? Here's how
-the two definitions compare. The second is a sketch of the direct
-`func` form. The current compilers cannot yet check this exact named
-definition. The runnable example puts the same expression in
-the explicitly typed `fn` bound to `read-now`.
-
-```lisp,fragment
-(bind run (>=> lookup check-count))
-
-(func read-retries
-  :args (:string key)
-  :returns (:Result :number (:ConfigError (:BoundsError :number)))
-  :body (>>= (lookup key) check-count))
-```
+write the steps that handle one request. In the example above,
+`read-retries` tells you what you can pass in and what can come back.
+Give it a string key. On success you get a number. On failure you get
+a configuration error that can carry the original bounds error.
 
 When `>>=` receives its first argument, the lookup has already produced
 a Result. On success, `check-count` gets the number inside. On failure,
-the missing-field error passes straight through. Writing
-`(>=> lookup check-count)` as the body would return another function
-and leave the caller's key unused.
+the missing-field error passes straight through. If you put
+`(>=> lookup check-count)` in that body, you'd return a function and
+leave the caller's key unused. You could write `(run key)` instead.
+The choice of operator follows from what you have at that point in
+the program. Either declaration can use a saved pipeline.
 
 The last two comparisons print `true`. Read the final trace `LVLVLL`
 as `LV LV` for `"high"` and `L L` for `"missing"`. Each reader validates
