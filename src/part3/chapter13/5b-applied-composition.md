@@ -370,6 +370,23 @@ callback signature. Both stages can now report the same error type.
 (bind converted-reason
   (match converted ((Result:Err (ConfigError:InvalidValue _ reason)) reason) (_ null)))
 (console:log (= original-reason converted-reason))
+
+;; Compare two ways to read the same key.
+(bind (:function (:string) (:Result :number (:ConfigError (:BoundsError :number))))
+  read-now
+  (fn (:string key) (>>= (lookup key) check-count)))
+
+(func read-retries
+  :args (:string key)
+  :returns :object
+  :body (run key))
+
+(trace:splice 0)
+(console:log (= (JSON:stringify (read-now "high"))
+                (JSON:stringify (read-retries "high"))))
+(console:log (= (JSON:stringify (read-now "missing"))
+                (JSON:stringify (read-retries "missing"))))
+(console:log (trace:join ""))
 ```
 
 The lookup supplies zero, minus one or twelve for the named settings.
@@ -383,7 +400,54 @@ zero does a lookup and a validation. So do the negative count and the
 excessive count. The final `L` stands alone because the missing field
 stops the computation before validation.
 
-The last check prints `true`. The wrapper contains the very same
+The identity check prints `true`. The wrapper contains the very same
 bounds error we got from validation. Putting `map-error` inside
 `check-count` matters here. Only validation can produce an invalid
 retry count. A missing field already has the right error type.
+
+### Name a pipeline or write a function?
+
+Read `lookup` and `(lookup key)` aloud. The first names a function.
+The second calls it. That small difference determines which arrow to use.
+
+| What are you writing? | Expression | What do you get? |
+| --- | --- | --- |
+| A pipeline to name with `bind` | `(>=> lookup check-count)` | A function waiting for a key |
+| A body that already has a `key` | `(>>= (lookup key) check-count)` | The Result for this key |
+
+Use `bind` when the expression already makes the function you want.
+In `(bind run (>=> lookup check-count))`, neither stage runs until
+you call `run`. There's no need to invent a parameter just to pass it on.
+
+Use `func` when you want to name the parameters, state a contract or
+write the steps that handle one request. Recall how the application's
+`check-count` named its input `n` and threaded it through validation
+and error conversion. You can mix the two styles in the same program.
+Here `read-retries` takes a key and calls the saved pipeline. Its `:object`
+annotation checks only that broad return type. The signature on
+`read-now` also tells us which Result to expect.
+
+What if you want to write the lookup directly in the body? Here's how
+the two definitions compare. The second is a sketch of the direct
+`func` form. The current compilers cannot yet check this exact named
+definition. The runnable example puts the same expression in
+the explicitly typed `fn` bound to `read-now`.
+
+```lisp,fragment
+(bind run (>=> lookup check-count))
+
+(func read-retries
+  :args (:string key)
+  :returns (:Result :number (:ConfigError (:BoundsError :number)))
+  :body (>>= (lookup key) check-count))
+```
+
+When `>>=` receives its first argument, the lookup has already produced
+a Result. On success, `check-count` gets the number inside. On failure,
+the missing-field error passes straight through. Writing
+`(>=> lookup check-count)` as the body would return another function
+and leave the caller's key unused.
+
+The last two comparisons print `true`. Read the final trace `LVLVLL`
+as `LV LV` for `"high"` and `L L` for `"missing"`. Each reader validates
+twelve. Neither tries to validate a missing setting.
