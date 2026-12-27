@@ -145,8 +145,9 @@ Exceptions are for *unexpected* failures — bugs, network errors, resource exha
 ```lisp
 ;; Preview — covered fully in Ch 10
 (type Result
-  (Ok :any value)
-  (Err :string message))
+  :constructors
+  ((Ok :any value)
+   (Err :string message)))
 
 (func find-user
   :args (:string id)

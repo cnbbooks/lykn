@@ -5,6 +5,15 @@ Render a list of `Block` values to HTML.
 ### Block Rendering
 
 ```lisp
+(type Block
+  :constructors
+  ((Heading :number level :string text)
+   (Paragraph :string text)
+   (CodeBlock :string language :string code)
+   (ListBlock :array items)
+   (Blockquote :string text)
+   Empty))
+
 (func render-blocks
   :args (:array blocks)
   :returns :string
@@ -19,22 +28,22 @@ Render a list of `Block` values to HTML.
   :returns :string
   :body
   (match block
-    ((Heading level text)
+    ((Block:Heading level text)
      (template "<h" level ">" (render-inline text) "</h" level ">"))
-    ((Paragraph text)
+    ((Block:Paragraph text)
      (template "<p>" (render-inline text) "</p>"))
-    ((CodeBlock language code)
+    ((Block:CodeBlock language code)
      (template "<pre><code class=\"language-" language "\">"
        (escape-html code) "</code></pre>"))
-    ((ListBlock items)
+    ((Block:ListBlock items)
      (template "<ul>\n"
        (->> items
          (:map (fn (:string item) (template "  <li>" (render-inline item) "</li>")))
          (:join "\n"))
        "\n</ul>"))
-    ((Blockquote text)
+    ((Block:Blockquote text)
      (template "<blockquote>" (render-inline text) "</blockquote>"))
-    ((Empty) "")
+    (Block:Empty "")
     (_ (do (throw (new Error "render-block: value is outside Block"))))))
 ```
 

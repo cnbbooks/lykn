@@ -36,8 +36,9 @@ Data types that *say what they mean*:
 
 ```lisp
 (type Option
-  (Some :any value)
-  None)
+  :constructors
+  ((Some :any value)
+   None))
 ```
 
 `Some` means "I have a value." `None` means "I don't." There's no ambiguity. No falsy confusion. And `match` forces you to handle both:

@@ -34,8 +34,9 @@ Save this producer as `outcome.lykn`.
 
 ```lisp
 (type Outcome
-  (Accepted :number count)
-  Rejected)
+  :constructors
+  ((Accepted :number count)
+   Rejected))
 
 (exports (type Outcome))
 ```
@@ -161,8 +162,9 @@ generic export. We'll build it with the producer option below.
 
 ```lisp,compile-fail
 (type (Receipt T)
-  (Issued :T value)
-  Pending)
+  :constructors
+  ((Issued :T value)
+   Pending))
 
 (exports (type Receipt))
 ```

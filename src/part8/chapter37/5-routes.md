@@ -23,6 +23,10 @@ given status and JSON body along with these headers.
 ### Shorten Handler
 
 ```lisp
+(type ShortUrl
+  :constructors
+  ((Entry :string code :string url :number created-at :number clicks)))
+
 (export (async (func handle-shorten
   :args (:any request)
   :body
@@ -32,7 +36,7 @@ given status and JSON body along with these headers.
       (json-response (obj :error "url required") 400)
       (do
         (bind code (await (generate-unique-code)))
-        (bind entry (Entry code body:url (Date:now) 0))
+        (bind entry (ShortUrl:Entry code body:url (Date:now) 0))
         (await (save-entry entry))
         (json-response
           (obj :code code :short-url (template "http://localhost:8080/" code)) 200)))
@@ -43,6 +47,10 @@ given status and JSON body along with these headers.
 ### Redirect Handler
 
 ```lisp
+(type ShortUrl
+  :constructors
+  ((Entry :string code :string url :number created-at :number clicks)))
+
 (export (async (func handle-redirect
   :args (:string code)
   :body
@@ -52,7 +60,7 @@ given status and JSON body along with these headers.
     (do
       (await (increment-clicks code))
       (match entry
-        ((Entry c url ca clicks)
+        ((ShortUrl:Entry c url ca clicks)
          (bind headers (new Headers))
          (headers:set "Location" url)
          (new Response null (obj :status 302 :headers headers)))))))))

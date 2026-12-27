@@ -9,8 +9,9 @@ its match starts from local evidence:
 (import "@lykn/consl" consl)
 
 (type Delivery
-  (Collected :string parcel-code)
-  (Shipped :string parcel-code))
+  :constructors
+  ((Collected :string parcel-code)
+   (Shipped :string parcel-code)))
 
 (bind parcel-code "PKG-2048"
       original (Delivery:Shipped parcel-code)
@@ -50,8 +51,9 @@ omits `Collected`:
 
 ```lisp,compile-fail
 (type Delivery
-  (Collected :string parcel-code)
-  (Shipped :string parcel-code))
+  :constructors
+  ((Collected :string parcel-code)
+   (Shipped :string parcel-code)))
 
 (bind parcel-code "PKG-2048"
       original (Delivery:Shipped parcel-code)
@@ -116,8 +118,9 @@ selects the qualified constructor and binds that case's payload.
 (import "@lykn/consl" consl)
 
 (type Delivery
-  (Collected :string parcel-code)
-  (Shipped :string parcel-code))
+  :constructors
+  ((Collected :string parcel-code)
+   (Shipped :string parcel-code)))
 
 (let (parcel-code "PKG-2048"
       delivery (Delivery:Shipped parcel-code))

@@ -6,7 +6,7 @@ The classifier turns the reader's generic s-expression tree into a *typed* surfa
 (func add ...)    → SurfaceForm::Func { name, clauses, ... }
 (bind x 42)       → SurfaceForm::Bind { name, type_ann, value, ... }
 (match opt ...)   → SurfaceForm::Match { target, clauses, ... }
-(type Option ...) → SurfaceForm::Type { name, constructors, ... }
+(type Option :constructors (None)) → SurfaceForm::Type { name, constructors, ... }
 (-> x (+ 3))     → SurfaceForm::ThreadFirst { initial, steps, ... }
 ```
 

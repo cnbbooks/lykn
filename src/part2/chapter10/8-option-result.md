@@ -14,7 +14,7 @@ Try this complete program. We declare our own `Option` because the compiler
 doesn't supply the constructors for us.
 
 ```lisp,run
-(type Option (Some :number value) None)
+(type Option :constructors ((Some :number value) None))
 
 (bind weight (Option:Some 0))
 (console:log
@@ -33,8 +33,9 @@ a name.
 
 ```lisp,run
 (type (Option T)
-  (Some :T value)
-  None)
+  :constructors
+  ((Some :T value)
+   None))
 ```
 
 Read the first line aloud. “An Option of T.” The head introduces `T`.
@@ -49,7 +50,7 @@ before the binding name, in the same position as `:number` in
 `(bind :number grams 0)`.
 
 ```lisp,run
-(type (Option T) (Some :T value) None)
+(type (Option T) :constructors ((Some :T value) None))
 
 (bind present (Option:Some 0))
 (bind (:Option :number) missing-weight Option:None)
@@ -68,7 +69,7 @@ the source and erased in JavaScript.
 Try giving the empty case its own file without an expected type.
 
 ```lisp,skip
-(type (Option T) (Some :T value) None)
+(type (Option T) :constructors ((Some :T value) None))
 (bind missing Option:None)
 ```
 
@@ -83,12 +84,20 @@ Suppose the lookup can also fail because the server is unavailable.
 call for different actions. Where would you put the second possibility?
 
 ```lisp,run
-(type (Option T) (Some :T value) None)
-(type (Result T E) (Ok :T value) (Err :E error))
+(type (Option T) :constructors ((Some :T value) None))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 
 (type (Lookup A)
-  (Reply (:Result (:Option :A) :string) answer))
+  :constructors
+  ((Reply
+     (:Result (:Option :A) :string) answer)))
 ```
+
+Build the field type one layer at a time. Start with the parameter `:A`.
+`(:Option :A)` describes an optional value. Place that type in
+`(:Result (:Option :A) :string)` to describe a result whose success
+contains the optional value and whose failure contains a string.
+The complete type precedes the field name `answer`.
 
 Read the type of `answer` from the outside in. `Result` asks two questions.
 What does a successful reply contain? An `Option` of whatever we asked
@@ -101,16 +110,16 @@ Count the slots. `Reply` has **one field**. Its type, `Result`, takes
 Can you find the missing piece in this file?
 
 ```lisp,skip
-(type (Result T E) (Ok :T value) (Err :E error))
-(type (Lookup A) (Reply (:Result :A) answer))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
+(type (Lookup A) :constructors ((Reply (:Result :A) answer)))
 ```
 
 `:A` fills the success slot. The compiler still needs a type for the
 error. Keep a single field and supply both arguments.
 
 ```lisp,run
-(type (Result T E) (Ok :T value) (Err :E error))
-(type (Lookup A) (Reply (:Result :A :string) answer))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
+(type (Lookup A) :constructors ((Reply (:Result :A :string) answer)))
 ```
 
 ### A successful request still has an error type
@@ -120,7 +129,7 @@ gives us `:number`. Can the checker tell what a failed request would
 have returned?
 
 ```lisp,skip
-(type (Result T E) (Ok :T value) (Err :E error))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 (bind answer (Result:Ok 42))
 ```
 
@@ -129,7 +138,7 @@ that describes the whole response, including the path this request
 didn't take.
 
 ```lisp,run
-(type (Result T E) (Ok :T value) (Err :E error))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 
 (bind (:Result :number :string) answer (Result:Ok 42))
 (bind (:Result :number :string) offline (Result:Err "server unavailable"))
@@ -145,7 +154,7 @@ colon in `Result:Ok` selects a constructor from the owner.
 Now change just the value inside `Ok`.
 
 ```lisp,skip
-(type (Result T E) (Ok :T value) (Err :E error))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 (bind (:Result :number :string) answer (Result:Ok "42"))
 ```
 
@@ -159,9 +168,9 @@ They're as independent as the `x`s in two functions. Here's a slightly
 nastier puzzle. Which field always has the type declared on the first line?
 
 ```lisp,run
-(type T Token)
-(type (Box T) (Wrap :T value))
-(type (Parcel A) (Pack :T label :A contents))
+(type T :constructors (Token))
+(type (Box T) :constructors ((Wrap :T value)))
+(type (Parcel A) :constructors ((Pack :T label :A contents)))
 ```
 
 In `Box`, the nearest declaration of `T` is right there in `(Box T)`.
@@ -178,8 +187,9 @@ the original meaning, change the field to `:U` in the same edit.
 
 ```lisp,run
 (type (List T)
-  Nil
-  (Cons :T head (:List :T) tail))
+  :constructors
+  (Nil
+   (Cons :T head (:List :T) tail)))
 ```
 
 Imagine taking a weight off the front of a list of weights. What's left?
@@ -196,7 +206,7 @@ number when a weight was recorded. `Err` carries a string when the
 lookup failed.
 
 ```lisp,run
-(type (Result T E) (Ok :T value) (Err :E error))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 
 (bind recorded (= 1 1))
 (bind reply
@@ -225,8 +235,8 @@ supplies a string. Try changing `Choice:Good` to `Choice:Bad` in the
 binding for `choice`.
 
 ```lisp,run
-(type Choice Good Bad)
-(type (Result T E) (Ok :T value) (Err :E error))
+(type Choice :constructors (Good Bad))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 
 (bind choice Choice:Good)
 (bind (:Result :number :string) reply
@@ -249,8 +259,8 @@ What if the failure arm returns a number? This version is rejected
 because the error slot expects a string.
 
 ```lisp,compile-fail
-(type Choice Good Bad)
-(type (Result T E) (Ok :T value) (Err :E error))
+(type Choice :constructors (Good Bad))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 (bind choice Choice:Good)
 (bind (:Result :number :string) reply
   (match choice
@@ -268,8 +278,8 @@ response can carry an empty value. The success argument of `Result`
 is itself a complete type.
 
 ```lisp,run
-(type (Option T) (Some :T value) None)
-(type (Result T E) (Ok :T value) (Err :E error))
+(type (Option T) :constructors ((Some :T value) None))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 
 (bind (:Result (:Option :number) :string) reply
   (Result:Ok Option:None))
@@ -288,7 +298,7 @@ annotation supplies that type even when its body returns the empty case.
 A typed parameter can do the same job at a direct call.
 
 ```lisp,run
-(type (Option T) (Some :T value) None)
+(type (Option T) :constructors ((Some :T value) None))
 
 (func missing-weight
   :args ()
@@ -317,7 +327,7 @@ If the scale is offline, we already have the message we want. Would
 you make the label printer handle both cases every time?
 
 ```lisp,run
-(type (Result T E) (Ok :T value) (Err :E error))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 
 (func (map-result A B E)
   :args ((:Result :A :E) result
@@ -374,8 +384,8 @@ Save this program as `reading.lykn`. Here the measurement inside
 `Option` is itself a Lykn case.
 
 ```lisp,run
-(type (Option T) (Some :T value) None)
-(type (Reading T) (Recorded :T grams))
+(type (Option T) :constructors ((Some :T value) None))
+(type (Reading T) :constructors ((Recorded :T grams)))
 
 (bind measurement (Reading:Recorded 0))
 (bind (:Option (:Reading :number)) recorded (Option:Some measurement))
@@ -418,7 +428,7 @@ The qualified pattern also checks that the case came from its defining
 constructor. Try the same match with an original case and a shallow copy.
 
 ```lisp,run
-(type (Option T) (Some :T value) None)
+(type (Option T) :constructors ((Some :T value) None))
 
 (func describe :args (:any input) :body
   (match input
@@ -443,7 +453,7 @@ uses the captured number to construct an `Option<number>`.
 Here's a runnable, concrete `Result` for a shipping desk. Try both inputs.
 
 ```lisp,run
-(type Result (Ok :number value) (Err :string error))
+(type Result :constructors ((Ok :number value) (Err :string error)))
 
 (func weigh
   :args (:number grams)
@@ -475,9 +485,10 @@ corresponding concrete parameter type.
 
 ```lisp,run
 (type (Reading T E)
-  (Recorded :T grams)
-  Missing
-  (Failed :E reason))
+  :constructors
+  ((Recorded :T grams)
+   Missing
+   (Failed :E reason)))
 
 (func show-grams
   :args (:number grams)
@@ -544,7 +555,7 @@ application are proved. Leaving out `Missing` is a compile-time error, even
 when this particular local is `Recorded`:
 
 ```lisp,compile-fail
-(type (Reading T E) (Recorded :T grams) Missing (Failed :E reason))
+(type (Reading T E) :constructors ((Recorded :T grams) Missing (Failed :E reason)))
 (bind (:Reading :number :string) zero (Reading:Recorded 0))
 (match zero
   ((Reading:Recorded amount) amount)
@@ -554,7 +565,7 @@ when this particular local is `Recorded`:
 It also rejects a concrete payload at a consumer with the wrong type:
 
 ```lisp,compile-fail
-(type (Reading T E) (Recorded :T grams) Missing (Failed :E reason))
+(type (Reading T E) :constructors ((Recorded :T grams) Missing (Failed :E reason)))
 (func show-reason :args (:string reason) :returns :string :body reason)
 (bind (:Reading :number :string) zero (Reading:Recorded 0))
 (match zero
@@ -578,8 +589,8 @@ measurement was recorded. A measured zero is data, `None` is a successful
 lookup with no measurement, and `Err` is a failed request.
 
 ```lisp,run
-(type (Option T) (Some :T value) None)
-(type (Result T E) (Ok :T value) (Err :E error))
+(type (Option T) :constructors ((Some :T value) None))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 
 (func show-grams :args (:number grams) :returns :string
   :body (template grams " g"))
@@ -630,8 +641,8 @@ also be covered.
 Omit the nested `None` row and the compiler reports the missing inner case:
 
 ```lisp,compile-fail
-(type (Option T) (Some :T value) None)
-(type (Result T E) (Ok :T value) (Err :E error))
+(type (Option T) :constructors ((Some :T value) None))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 (bind (:Result (:Option :number) :string) zero
   (Result:Ok (Option:Some 0)))
 (match zero
@@ -648,8 +659,8 @@ The nested payload keeps its applied type at a consumer inside the selected
 arm. Passing it to a consumer for the wrong type is a compile-time error:
 
 ```lisp,compile-fail
-(type (Option T) (Some :T value) None)
-(type (Result T E) (Ok :T value) (Err :E error))
+(type (Option T) :constructors ((Some :T value) None))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 (func show-problem :args (:string problem) :returns :string :body problem)
 (bind (:Result (:Option :number) :string) zero
   (Result:Ok (Option:Some 0)))

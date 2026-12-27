@@ -46,7 +46,7 @@ The examples below show how value annotations work on parameters, constructor fi
 (fn (:number x) (* x 2))
 
 ;; 3. ADT constructor fields — runtime check
-(type Circle (Circle :number radius))
+(type Circle :constructors ((Circle :number radius)))
 
 ;; 4. Binding annotations — runtime check (non-literals) or compile-time check (literals)
 (bind :number result (compute-something))

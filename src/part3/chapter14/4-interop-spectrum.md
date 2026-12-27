@@ -26,7 +26,7 @@ can change what your first variable sees. Take a number out of the
 object if you want a snapshot.
 
 ```lisp,run
-(type Reading (Value :number amount) Missing)
+(type Reading :constructors ((Value :number amount) Missing))
 
 (bind scale (obj :amount 23))
 (bind device scale)
@@ -55,8 +55,9 @@ the case and which operation changes the object in that field.
 
 ```lisp,run
 (type Reading
-  (Recorded :object measurement)
-  Missing)
+  :constructors
+  ((Recorded :object measurement)
+   Missing))
 
 (bind measurement (obj :grams 0))
 (bind reading (Reading:Recorded measurement))
@@ -107,8 +108,9 @@ the new value.
 
 ```lisp,run
 (type Reading
-  (Recorded :object measurement)
-  Missing)
+  :constructors
+  ((Recorded :object measurement)
+   Missing))
 
 (func correct :args (:number grams) :returns :Reading :body
   (Reading:Recorded (obj :grams grams)))
@@ -134,7 +136,7 @@ checks for a number and rejects NaN, then constructs a fresh case. Zero
 passes the test because the check examines its type.
 
 ```lisp,run
-(type Reading (Recorded :number grams))
+(type Reading :constructors ((Recorded :number grams)))
 
 (func restore
   :args (:any host)
@@ -192,7 +194,7 @@ standalone module. The `bind` captures one value from the object. The
 successful branch uses that same value directly in `Option:Some`.
 
 ```lisp,run
-(type (Option T) (Some :T value) None)
+(type (Option T) :constructors ((Some :T value) None))
 
 (func show-grams :args (:number grams) :returns :string :body
   (template grams " g"))
@@ -235,7 +237,7 @@ the [label printer from Chapter 10](../../part2/chapter10/8-option-result.html)
 with the device attached.
 
 ```lisp,run
-(type (Result T E) (Ok :T value) (Err :E error))
+(type (Result T E) :constructors ((Ok :T value) (Err :E error)))
 
 (func (map-result A B E)
   :args ((:Result :A :E) result

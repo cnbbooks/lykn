@@ -2,59 +2,82 @@
 
 The `type` form defines a new data type with one or more variants, each with its own named fields.
 
+Every declaration requires a `:constructors` list. A bare name in that
+list denotes a singleton case. A fielded case has a list of its own, even
+when it is the only alternative.
+
+```lisp,run
+(type Counter :constructors ((Count :number count)))
+(bind counter (Counter:Count 3))
+(console:log
+  (match counter
+    ((Counter:Count n) n)))
+```
+
+The outer list contains the alternatives. The inner list names `Count`
+and its field, with the type before the field name. `(Counter:Count 3)`
+constructs a value. The pattern `(Counter:Count n)` selects the case and
+binds its field. To export an existing owner from a module, use
+`(exports (type Counter))`.
+
 ### Basic Types
 
 ```lisp
 (type Option
-  (Some :any value)
-  None)
+  :constructors
+  ((Some :any value)
+   None))
 
 (type Result
-  (Ok :any value)
-  (Err :any error))
+  :constructors
+  ((Ok :any value)
+   (Err :any error)))
 ```
 
-Here is the shape of the generated JavaScript for bare constructors.
+Here is a simplified view of the JavaScript values and functions in each
+owner namespace. The compiler also attaches owner identity information
+and emits the field checks.
 
 ```javascript
-{
-  function Some(value) {
+const Option = {
+  Some(value) {
     return Object.freeze({tag: "Some", value: value});
-  }
-  const None = Object.freeze({tag: "None"});
-}
+  },
+  None: Object.freeze({tag: "None"}),
+};
 ```
 
 ```javascript
-{
-  function Ok(value) {
+const Result = {
+  Ok(value) {
     return Object.freeze({tag: "Ok", value: value});
-  }
-  function Err(error) {
+  },
+  Err(error) {
     return Object.freeze({tag: "Err", error: error});
-  }
-}
+  },
+};
 ```
 
 ### Multi-Field Constructors
 
 ```lisp
 (type Shape
-  (Circle :number radius)
-  (Rect :number width :number height)
-  (Point))
+  :constructors
+  ((Circle :number radius)
+   (Rect :number width :number height)
+   Point))
 ```
 
 ```javascript
-{
-  function Circle(radius) {
+const Shape = {
+  Circle(radius) {
     if (typeof radius !== "number" || Number.isNaN(radius))
       throw new TypeError(
         "Circle: field 'radius' expected number, got " + typeof radius);
 
     return Object.freeze({tag: "Circle", radius: radius});
-  }
-  function Rect(width, height) {
+  },
+  Rect(width, height) {
     if (typeof width !== "number" || Number.isNaN(width))
       throw new TypeError(
         "Rect: field 'width' expected number, got " + typeof width);
@@ -64,9 +87,9 @@ Here is the shape of the generated JavaScript for bare constructors.
         "Rect: field 'height' expected number, got " + typeof height);
 
     return Object.freeze({tag: "Rect", width: width, height: height});
-  }
-  const Point = Object.freeze({tag: "Point"});
-}
+  },
+  Point: Object.freeze({tag: "Point"}),
+};
 ```
 
 ### What You're Looking At
@@ -75,11 +98,11 @@ Several things are worth noticing in that output:
 
 **Named fields.** `{ tag: "Circle", radius: 5 }` is debuggable — `console.log` shows the field names. Not `{ tag: "Circle", _0: 5 }`.
 
-**A zero-field case is a singleton value.** `Point` is already the value `{ tag: "Point" }`, not a constructor function that needs calling. In strict qualified source, `Shape:Point` names that frozen value directly. A fielded case such as `Shape:Circle` names a constructor function, so `(Shape:Circle 5)` creates a value. `(Shape:Point)` is a call and is rejected because `Point` has no fields. The tag is always present — `match` checks it regardless of how many fields the case has.
+**A zero-field case is a singleton value.** `Shape:Point` names the frozen value `{ tag: "Point" }` directly. A fielded case such as `Shape:Circle` names a constructor function, so `(Shape:Circle 5)` creates a value. `(Shape:Point)` is a call and is rejected because `Point` has no fields. Qualified patterns check the owner as well as the case.
 
 **All fields require type annotations.** `:any` is the explicit opt-out. Same convention as `func` parameters and `fn` params — if you declare a type, it's enforced.
 
-**Construction and updates.** Checked compilation makes `Circle("not a number")`
+**Construction and updates.** Checked compilation makes `(Shape:Circle "not a number")`
 throw a `TypeError`. Compiling with `--strip-assertions` removes that
 runtime type check. Both builds freeze the case before returning it.
 You can replace a circle by constructing another one. Anyone holding
@@ -100,7 +123,7 @@ Suppose a parcel has a recorded weight and a new measurement. Writing
 the choice of type should apply to both?
 
 ```lisp,run
-(type (Change T) (Revised :T before :T after))
+(type (Change T) :constructors ((Revised :T before :T after)))
 ```
 
 The head introduces one type parameter. Both fields refer to the same
@@ -115,7 +138,7 @@ An empty scale has no weight to report. Can we describe the missing
 reading before we have a number? Here's a function with no inputs.
 
 ```lisp,run
-(type (Option T) (Some :T value) None)
+(type (Option T) :constructors ((Some :T value) None))
 
 (func (empty-option A)
   :args ()
@@ -147,7 +170,7 @@ packages the reading declare `:returns :number`? Predict what the
 caller gets back before looking at the last line.
 
 ```lisp,run
-(type Reading (Sample :number degrees) Missing)
+(type Reading :constructors ((Sample :number degrees) Missing))
 
 (func measure
   :args (:number degrees)
@@ -166,7 +189,7 @@ Now change just the return annotation. Here is the complete experiment
 so you can check it in a separate file.
 
 ```lisp,skip
-(type Reading (Sample :number degrees) Missing)
+(type Reading :constructors ((Sample :number degrees) Missing))
 
 (func measure
   :args (:number degrees)
@@ -198,8 +221,9 @@ This module imports `@lykn/consl`; use the local-package setup in Chapter 1, *In
 (import "@lykn/consl" consl)
 
 (type Measurement
-  (Count :number value)
-  Unspecified)
+  :constructors
+  ((Count :number value)
+   Unspecified))
 
 (consl:log "valid" (Count 12))
 (consl:log "zero-field value" Unspecified)

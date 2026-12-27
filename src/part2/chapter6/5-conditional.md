@@ -74,9 +74,10 @@ set of cases.
 (import "@lykn/consl" consl)
 
 (type Delivery
-  (Collected :string parcel-code)
-  (Shipped :string parcel-code)
-  Waiting)
+  :constructors
+  ((Collected :string parcel-code)
+   (Shipped :string parcel-code)
+   Waiting))
 
 (bind parcel-code "PKG-2048"
       ship-now true

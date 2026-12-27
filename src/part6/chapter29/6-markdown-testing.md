@@ -45,7 +45,7 @@ The `continue` annotation concatenates blocks within a section:
 
 ````markdown
 ```lisp,continue
-(type Color Red Green Blue)
+(type Color :constructors (Red Green Blue))
 ```
 
 Now use it:

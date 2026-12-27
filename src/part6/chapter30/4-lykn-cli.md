@@ -166,7 +166,8 @@ the package root and save this second producer as `audit.lykn`.
 
 ```lisp
 (type Audit
-  (Recorded :string message))
+  :constructors
+  ((Recorded :string message)))
 
 (exports (type Audit))
 ```

@@ -43,7 +43,7 @@ count. `multi-swap!` applies clauses from top to bottom.
         (if (line:starts-with "> ")
           (parse-blockquote lines start)
           (if (= (line:trim) "")
-            (obj :block Empty :consumed 1)
+            (obj :block Block:Empty :consumed 1)
             (parse-paragraph lines start)))))))
 ```
 
@@ -58,7 +58,7 @@ The simplest block parser:
   :body
   (bind m (line:match (regex "^(#{1,6}) (.+)$")))
   (bind markers (get m 1))
-  (obj :block (Heading markers:length (get m 2)) :consumed 1))
+  (obj :block (Block:Heading markers:length (get m 2)) :consumed 1))
 ```
 
 Regex captures the `#` characters and the text. The heading level is the length of the capture group.
@@ -80,7 +80,7 @@ Multi-line — scans forward to the closing fence:
     (swap! end (fn (:number n) (+ n 1))))
   (bind code (-> (lines:slice (+ start 1) (express end))
                (:join "\n")))
-  (obj :block (CodeBlock lang code)
+  (obj :block (Block:CodeBlock lang code)
        :consumed (+ (- (express end) start) 1)))
 ```
 

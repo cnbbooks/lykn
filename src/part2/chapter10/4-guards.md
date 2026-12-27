@@ -12,8 +12,9 @@ false. The next `Soup` clause handles that same value:
 (import "@lykn/consl" consl)
 
 (type Lunch
-  (Soup :string flavour)
-  Salad)
+  :constructors
+  ((Soup :string flavour)
+   Salad))
 
 (bind :Lunch selected-lunch (Soup "tomato"))
 (match selected-lunch
@@ -34,7 +35,7 @@ the match, the next row sees any effects the guard left behind.
 What happens when a guard tries to change a case field?
 
 ```lisp,run
-(type (Option T) (Some :T value) None)
+(type (Option T) :constructors ((Some :T value) None))
 (bind (:Option :number) original (Option:Some 7))
 
 (console:log
@@ -63,8 +64,9 @@ rejected because its only `Filled` clause can fail its guard:
 
 ```lisp
 (type Filling
-  (Filled :number amount)
-  Empty)
+  :constructors
+  ((Filled :number amount)
+   Empty))
 
 (bind selected-filling (Filled 5))
 (match selected-filling
@@ -88,8 +90,9 @@ genuinely unreachable:
 (import "@lykn/consl" consl)
 
 (type Fruit
-  (Apple :string variety)
-  Banana)
+  :constructors
+  ((Apple :string variety)
+   Banana))
 
 (bind selected-fruit (Apple "gala"))
 (match selected-fruit

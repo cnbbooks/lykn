@@ -24,8 +24,9 @@ When to use plain objects vs algebraic data types.
 
 ```lisp
 (type HttpResult
-  (Success :any data)
-  (Failure :number status :string message))
+  :constructors
+  ((Success :any data)
+   (Failure :number status :string message)))
 ```
 
 **Exhaustive dispatch** — when you want the compiler to catch missing cases:

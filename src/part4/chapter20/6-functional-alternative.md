@@ -21,8 +21,9 @@ The same problem, two solutions.
 
 ```lisp
 (type Shape
-  (Circle :number radius)
-  (Rect :number width :number height))
+  :constructors
+  ((Circle :number radius)
+   (Rect :number width :number height)))
 
 (func area
   :args (:any shape)

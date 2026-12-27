@@ -12,12 +12,16 @@
 ;; a toolchain in this environment. Nothing here has been through `lykn check`
 ;; or `lykn compile`. Treat every form as a claim to be verified, and see
 ;; `friction-log.md` for the places the guides did not answer the question.
+;;
+;; The original note above describes the first draft. The constructor and
+;; parameter forms were later checked with the native CLI and a small
+;; extraction witness. The historical friction log remains unchanged.
 
 (type Block
-  (Block :string tag :number line :string body))
+  :constructors ((Block :string info :number line :string body)))
 
 (type Scan
-  (Scan :array blocks :any tag :number start :array buffer))
+  :constructors ((Scan :array blocks :any info :number start :array buffer)))
 
 ;; The fence delimiter. Bound rather than inlined so the escaping only has to be
 ;; right once.
@@ -36,37 +40,37 @@
   :body (-> line (:trim-start) (:slice fence:length) (:trim)))
 
 (func empty-scan
-  :returns (Scan)
-  :body (Scan #a() nil 0 #a()))
+  :returns :Scan
+  :body (Scan:Scan #a() null 0 #a()))
 
 ;; Close the open block and append it, unless the body is blank — a fence with
 ;; nothing in it teaches nothing and would only add noise to the audit.
 (func close-block
-  :args ((Scan s))
-  :returns (Scan)
+  :args (:Scan s)
+  :returns :Scan
   :body
   (bind body (-> s:buffer (:join "\n")))
   (? (= (-> body (:trim)) "")
-    (Scan s:blocks nil 0 #a())
-    (Scan (conj s:blocks (Block s:tag s:start body)) nil 0 #a())))
+    (Scan:Scan s:blocks null 0 #a())
+    (Scan:Scan (conj s:blocks (Block:Block s:info s:start body)) null 0 #a())))
 
 (func open-block
-  :args ((Scan s) :string line :number index)
-  :returns (Scan)
-  :body (Scan s:blocks (fence-tag line) (+ index 1) #a()))
+  :args (:Scan s :string line :number index)
+  :returns :Scan
+  :body (Scan:Scan s:blocks (fence-tag line) (+ index 1) #a()))
 
 (func append-line
-  :args ((Scan s) :string line)
-  :returns (Scan)
-  :body (Scan s:blocks s:tag s:start (conj s:buffer line)))
+  :args (:Scan s :string line)
+  :returns :Scan
+  :body (Scan:Scan s:blocks s:info s:start (conj s:buffer line)))
 
 ;; One line of the scan. Outside a block a fence opens one; inside a block a
 ;; fence closes it and every other line accumulates.
 (func step
-  :args ((Scan s) :string line :number index)
-  :returns (Scan)
+  :args (:Scan s :string line :number index)
+  :returns :Scan
   :body
-  (bind inside (not (js:eq s:tag null)))
+  (bind inside (not (js:eq s:info null)))
   (? inside
     (? (fence-line? line) (close-block s) (append-line s line))
     (? (fence-line? line) (open-block s line index) s)))
@@ -81,21 +85,21 @@
   (bind scanned
     (-> lines
       (:reduce
-        (fn ((Scan acc) :string line :number index) (step acc line index))
+        (fn (:Scan acc :string line :number index) (step acc line index))
         (empty-scan))))
-  (bind final (? (js:eq scanned:tag null) scanned (close-block scanned)))
+  (bind final (? (js:eq scanned:info null) scanned (close-block scanned)))
   final:blocks))
 
 ;; Convenience for the callers that only care about one language.
 (export (func blocks-tagged
   :args (:array blocks :string tag)
   :returns :array
-  :body (-> blocks (:filter (fn ((Block b)) (= (fence-base-tag b) tag))))))
+  :body (-> blocks (:filter (fn (:Block b) (= (fence-base-tag b) tag))))))
 
 ;; `lykn,compile-fail` and `lykn` are the same base language; the annotation
 ;; after the comma is the doctest directive, not part of the tag.
 (export (func fence-base-tag
-  :args ((Block b))
+  :args (:Block b)
   :returns :string
-  :body (-> b:tag (:split ",") (:at 0))))
+  :body (-> b:info (:split ",") (:at 0))))
 

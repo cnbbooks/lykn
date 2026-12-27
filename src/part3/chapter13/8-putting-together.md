@@ -5,7 +5,7 @@ A complete example combining cells, threading, pattern matching, and immutable u
 ### A Simple State Manager
 
 ```lisp
-(type Option (Some :any value) None)
+(type Option :constructors ((Some :any value) None))
 
 (bind state (cell (obj :users #a() :loading false)))
 

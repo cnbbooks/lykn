@@ -147,7 +147,7 @@ that the arguments are callable. They don't prove that the two
 signatures fit together as the typed `>>>` did above.
 
 ```lisp,run
-(type Result (Ok :number value) (Err :string reason))
+(type Result :constructors ((Ok :number value) (Err :string reason)))
 
 (func >>= :args (:Result step :function next) :returns :Result
   :body

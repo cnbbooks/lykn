@@ -26,8 +26,9 @@ This diagnostic specimen leaves out `Collected`:
 
 ```lisp,compile-fail
 (type Delivery
-  (Collected :string parcel-code)
-  (Shipped :string parcel-code))
+  :constructors
+  ((Collected :string parcel-code)
+   (Shipped :string parcel-code)))
 
 (bind parcel-code "PKG-2048"
       original (Delivery:Collected parcel-code)
@@ -50,8 +51,9 @@ This complete version can be run as written:
 (import "@lykn/consl" consl)
 
 (type Delivery
-  (Collected :string parcel-code)
-  (Shipped :string parcel-code))
+  :constructors
+  ((Collected :string parcel-code)
+   (Shipped :string parcel-code)))
 
 (bind parcel-code "PKG-2048"
       original (Delivery:Collected parcel-code)
@@ -106,8 +108,9 @@ declared cases and includes a fallback for any value the cell may provide:
 (import "@lykn/consl" consl)
 
 (type Reading
-  (Value :number amount)
-  Missing)
+  :constructors
+  ((Value :number amount)
+   Missing))
 
 (bind store (cell (Reading:Value 23)))
 (reset! store Reading:Missing)
@@ -136,8 +139,9 @@ string, so we use the last known amount of 41.
 (import "@lykn/consl" consl)
 
 (type Reading
-  (Value :number amount)
-  Missing)
+  :constructors
+  ((Value :number amount)
+   Missing))
 
 (func overwrite :args (:any data) :body
   (set! data:amount "changed"))
@@ -170,7 +174,7 @@ must cover both `Value` and `Missing`. The specimen below omits `Missing` and
 fails that requirement:
 
 ```lisp,compile-fail
-(type Reading (Value :number amount) Missing)
+(type Reading :constructors ((Value :number amount) Missing))
 (bind fresh (Reading:Value 41))
 (match fresh
   ((Reading:Value amount) amount))
@@ -193,11 +197,13 @@ zero-field case:
 (import "@lykn/consl" consl)
 
 (type Reading
-  (Value :number amount)
-  Missing)
+  :constructors
+  ((Value :number amount)
+   Missing))
 (type Record
-  (Value :string id)
-  Missing)
+  :constructors
+  ((Value :string id)
+   Missing))
 
 (bind family Reading
       none family:Missing
@@ -230,7 +236,7 @@ This diagnostic omits the fielded sibling even though `reading`
 is the singleton. The compiler still requires the full `Reading` family:
 
 ```lisp,compile-fail
-(type Reading (Value :number amount) Missing)
+(type Reading :constructors ((Value :number amount) Missing))
 (bind family Reading
       none family:Missing
       reading none)
@@ -250,8 +256,8 @@ This diagnostic pairs a `Record` subject with a same-spelled
 does not make a pattern from another family belong to `Record`:
 
 ```lisp,compile-fail
-(type Reading (Value :number amount) Missing)
-(type Record (Value :string id) Missing)
+(type Reading :constructors ((Value :number amount) Missing))
+(type Record :constructors ((Value :string id) Missing))
 (bind record-end Record:Missing)
 (match record-end
   (Reading:Missing "not a Reading")
@@ -291,12 +297,14 @@ family:
 (import "@lykn/consl" consl)
 
 (type Delivery
-  (Collected :string parcel-code)
-  (Shipped :string parcel-code)
-  Waiting)
+  :constructors
+  ((Collected :string parcel-code)
+   (Shipped :string parcel-code)
+   Waiting))
 (type Record
-  (Archived :string id)
-  Missing)
+  :constructors
+  ((Archived :string id)
+   Missing))
 
 (bind use-record true
       use-open false
@@ -320,9 +328,10 @@ both `Collected` and the `Waiting` singleton:
 
 ```lisp,compile-fail
 (type Delivery
-  (Collected :string parcel-code)
-  (Shipped :string parcel-code)
-  Waiting)
+  :constructors
+  ((Collected :string parcel-code)
+   (Shipped :string parcel-code)
+   Waiting))
 (bind selected
   (if true
     (Delivery:Shipped "PKG-2048")
@@ -345,9 +354,10 @@ needs the complete `Delivery` family:
 
 ```lisp,compile-fail
 (type Delivery
-  (Collected :string parcel-code)
-  (Shipped :string parcel-code)
-  Waiting)
+  :constructors
+  ((Collected :string parcel-code)
+   (Shipped :string parcel-code)
+   Waiting))
 (func describe :args (:boolean ship-now) :returns :string :body
   (bind selected
     (if ship-now
@@ -374,11 +384,11 @@ an unguarded row or a fallback for that case.
 When every row is guarded, none contributes to the matrix:
 
 ```text
-(type Shape (Filled :number amount) Empty)
+(type Shape :constructors ((Filled :number amount) Empty))
 (bind amount
-  (match (Filled 7)
-    ((Filled value) :when true value)
-    (Empty :when true 0)))
+  (match (Shape:Filled 7)
+    ((Shape:Filled value) :when true value)
+    (Shape:Empty :when true 0)))
 ```
 
 The native CLI rejects this source with both `Filled` and `Empty` missing; a
@@ -394,9 +404,9 @@ looking rows do not prove that callers always pass those constructors. The
 following source is rejected.
 
 ```text
-(type Signal Red Green)
+(type Signal :constructors (Red Green))
 (func describe :args (:any response) :returns :string
-  :body (match response (Red "red") (Green "green")))
+  :body (match response (Signal:Red "red") (Signal:Green "green")))
 
 non-exhaustive match: an explicit :any subject requires an unguarded fallback
 suggestion: add an unguarded wildcard `_` or binding clause
@@ -460,7 +470,7 @@ verified call and shows how to remove an arm to observe the diagnostic.
 Try a value whose fields look familiar.
 
 ```lisp,run
-(type (Receipt T) (Issued :T value) Pending)
+(type (Receipt T) :constructors ((Issued :T value) Pending))
 
 (let (response (JSON:parse "{\"tag\":\"Issued\",\"value\":42}"))
   (console:log

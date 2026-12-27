@@ -93,8 +93,9 @@ through several names:
 (import "@lykn/consl" consl)
 
 (type Delivery
-  (Collected :string parcel-code)
-  (Shipped :string parcel-code))
+  :constructors
+  ((Collected :string parcel-code)
+   (Shipped :string parcel-code)))
 
 (bind parcel-code "PKG-2048"
       original (Delivery:Shipped parcel-code))

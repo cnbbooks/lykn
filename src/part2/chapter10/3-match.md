@@ -8,7 +8,7 @@ filled with an amount or empty:
 ```lisp
 (import "@lykn/consl" consl)
 
-(type Shape (Filled :number amount) Empty)
+(type Shape :constructors ((Filled :number amount) Empty))
 
 (match (Filled 7)
   ((Filled amount) (consl:log "filled" amount))
