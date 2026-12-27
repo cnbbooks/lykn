@@ -213,3 +213,6 @@ works.
 
 Try changing ten to twelve in `check-limit` and updating its message.
 Which of the four lines should change?
+
+The [next lesson](5b-applied-composition.html) uses lexical imports and
+declared owners to compose Option and Result stages in an application.
