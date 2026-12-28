@@ -161,6 +161,37 @@ Now change just the value inside `Ok`.
 The annotation tells the checker to expect a number, so the initializer
 fails. An annotation checks the value. It performs no conversion.
 
+### Which machine went offline?
+
+The scale and the label printer at desk 4 report failures in exactly
+the same way. If the printer goes offline, can the desk still weigh a
+parcel?
+
+```lisp,run
+(type (Result T E) :constructors ((Ok :T value) (Err :E reason)))
+(type ScaleError :constructors ((Offline :string station)))
+(type PrinterError :constructors ((Offline :string station)))
+
+(bind problem (ScaleError:Offline "desk 4"))
+(bind (:Result :number :ScaleError) weight (Result:Err problem))
+
+(console:log weight:reason:station)
+(console:log (= problem weight:reason))
+```
+
+The program prints `desk 4` and then `true`. The second line tells us
+something the first can't. The result carries the very same error value
+we handed to `Err`.
+
+Now change just `ScaleError:Offline` to `PrinterError:Offline` and
+run `lykn check` again. The station, the field type and even the case
+name are unchanged. The checker rejects the new argument to `Err`.
+The printer can fail while the scale is working perfectly.
+
+This is **nominal typing**. The declaration that supplied `Offline`
+matters. `ScaleError` has no type parameters of its own, yet it can
+fill the entire `E` slot in `Result`.
+
 ### Which T?
 
 The two `T`s in `Option` and `Result` belong to different declarations.
