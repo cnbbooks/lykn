@@ -84,6 +84,22 @@ edits the file. You can also use `lykn compile --add-missing-returns limits.lykn
 to get suggestions alongside ordinary compilation.
 
 Lykn leaves the parameters and any return type you wrote alone. It
-can fill in simple scalar results and leaves uncertain cases for you.
+can fill in proven scalar, local constructor and simple closure results.
+It leaves uncertain cases for you.
 For instance, `(Number "absent")` produces `NaN`. Adding a `:number`
 return check there would turn an ordinary return into an exception.
+
+Both `Some` payloads establish the type argument below.
+`None` alone cannot choose a type argument. Write `:args ()`
+for a zero-argument factory if you want a portable exact return suggestion.
+The preview offers `(:Option :number)` for `lookup-limit` and
+`(:-> (:number) :number)` for `factory`.
+
+```lisp,run
+(type (Option T) :constructors ((Some :T value) None))
+(func lookup-limit :args (:boolean fast)
+  :body (if fast (Option:Some 0) (Option:Some 42)))
+(func factory :args () :body (fn (:number n) (+ n 1)))
+(console:log (JSON:stringify (lookup-limit true))
+  (JSON:stringify (lookup-limit false)) ((factory) 41))
+```
