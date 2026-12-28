@@ -175,12 +175,20 @@ application knows both what a retry count is and why it can be invalid.
 A configuration error can carry the original retry error, so a caller can
 still inspect the count and the limit.
 
-In this example, `RetryError` and `ConfigError` are both concrete.
-We use two local result types because the current compiler cannot yet
-check these ordinary error types inside a generic Result. The separate
-result declarations let us try the adapter today.
+The application chooses `RetryError` and `ConfigError`. The library
+function `map-error` knows neither of those names. Its job is to change
+the error type from `E` to `F` while leaving the success type `A` alone.
+
+### The constructor is the adapter
+
+Imagine the validator has already told us that twelve retries exceed
+the limit of ten. We need to report a configuration error. Can we
+keep the very same error object the validator gave us?
 
 ```lisp,run
+(type (Result T E)
+  :constructors ((Ok :T value) (Err :E error)))
+
 (type RetryError
   :constructors
   ((NegativeRetries :number value)
@@ -192,53 +200,61 @@ result declarations let us try the adapter today.
    (InvalidType :string path :string expected)
    (InvalidRetries :RetryError reason)))
 
-(type RetryResult
-  :constructors ((Ok :number value) (Err :RetryError error)))
-(type ConfigResult
-  :constructors ((Ok :number value) (Err :ConfigError error)))
-
-(func validate-retries
-  :args (:number n)
-  :returns :RetryResult
-  :body
-  (cond
-    ((< n 0) (RetryResult:Err (RetryError:NegativeRetries n)))
-    ((> n 10) (RetryResult:Err (RetryError:ExcessiveRetries n 10)))
-    (:else (RetryResult:Ok n))))
-
-(func map-error
-  :args (:RetryResult result :function convert)
-  :returns :ConfigResult
+(func (map-error A E F)
+  :args ((:Result :A :E) result (:function (:E) :F) convert)
+  :returns (:Result :A :F)
   :body
   (match result
-    ((RetryResult:Ok value) (ConfigResult:Ok value))
-    ((RetryResult:Err problem) (ConfigResult:Err (convert problem)))))
+    ((Result:Ok value) (Result:Ok value))
+    ((Result:Err problem) (Result:Err (convert problem)))))
 
-(func check-count
-  :args (:number n)
-  :returns :ConfigResult
-  :body
-  (-> n
-      (validate-retries)
-      (map-error ConfigError:InvalidRetries)))
+(bind problem (RetryError:ExcessiveRetries 12 10))
+(bind (:Result :number :RetryError) failure (Result:Err problem))
+(bind (:Result :number :ConfigError) converted
+  (map-error failure ConfigError:InvalidRetries))
 
-(console:log (JSON:stringify (check-count 0)))
-(console:log (JSON:stringify (check-count 12)))
+(console:log (= converted:error:reason problem))
+(console:log (JSON:stringify converted))
+
+(bind (:function (:RetryError) :ConfigError) wrap
+  ConfigError:InvalidRetries)
+(bind (:Result :number :RetryError) valid (Result:Ok 0))
+(bind (:Result :number :ConfigError) accepted (map-error valid wrap))
+(console:log accepted:value)
 ```
 
-Zero comes back as `Ok`. For twelve, follow the nested constructors
-from the inside out.
+The first line prints `true`. Follow the path `converted:error:reason`
+back through the two wrappers. We get the original `problem` back,
+complete with both the requested count and the limit. Here's the
+structure you'll see in the JSON on the second line.
 
 ```text
-ConfigResult:Err
+Result:Err
   ConfigError:InvalidRetries
     RetryError:ExcessiveRetries 12 10
 ```
 
-Look at the last step of `check-count`. We pass the constructor itself
-to `map-error`. It already takes the one argument we want to give it.
-The `:function` annotation checks that the argument is callable. It
-doesn't prove its full signature.
+Where did we tell `map-error` how to wrap the problem? We could have
+written a function for the job. Try replacing the expression that
+computes `converted` with this one.
+
+```lisp,fragment
+(map-error failure
+  (fn (:RetryError reason) (ConfigError:InvalidRetries reason)))
+```
+
+That function takes a `RetryError` and gives us a `ConfigError`.
+Read the declaration of `InvalidRetries` again. Its one field and its
+enclosing type give us precisely that signature. We can pass the
+constructor itself, as we did in `converted`, or give it a local name
+and spell out its signature, as we did with `wrap`.
+
+The last line prints `0`. The `Ok` branch never calls `wrap`. Try
+changing that last call to `(map-error valid ConfigError:MissingField)`.
+The checker catches the mistake even on this successful input. Both
+constructors return a `ConfigError`, but `MissingField` takes a string
+and the callback must accept a `RetryError`. A bare `:function` guard
+alone could tell us only that the argument is callable.
 
 ### A configuration reader for two callers
 
