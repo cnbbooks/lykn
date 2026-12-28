@@ -13,13 +13,15 @@ from both the input and the output.
 
 ```lisp,run
 (import "@lykn/fp" (>>> >>= >=>))
-(bind (:function (:number) :string) show (fn (:number n) (String n)))
+(bind (:-> (:number) :string) show (fn (:number n) (String n)))
 (bind (:function (:string) :boolean) is-zero (fn (:string s) (= s "0")))
 (bind saved (>>> show is-zero))
 (console:log (-> 0 (show) (is-zero)))
 (console:log (saved 0) (saved 3))
 ```
 
+Each signature can use either exact spelling `:->` or `:function`.
+A bare `:function` promises only callability.
 The first line is `true`. The second is `true false`. Creating `saved`
 doesn't convert a number. Each call supplies its own number and runs both
 steps in order. A closure with an explicit `->` is also useful when the

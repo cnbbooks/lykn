@@ -24,10 +24,15 @@ from left to right. The first function takes an A and produces a B.
 The second takes that B and produces a C. The caller gets a function
 from A to C.
 
+An exact function type starts with `:->`, followed by the input
+types and the result. `(:function (inputs...) result)` is an equal
+spelling, so existing annotations can stay. The value-threading form
+`->` and the named declaration's `:returns` retain their meanings.
+
 ```lisp,run
 (func (>>> A B C)
-  :args ((:function (:A) :B) first (:function (:B) :C) second)
-  :returns (:function (:A) :C)
+  :args ((:-> (:A) :B) first (:-> (:B) :C) second)
+  :returns (:-> (:A) :C)
   :body (fn (:A value) (second (first value))))
 
 (bind (:function (:number) :number) add-two (fn (:number n) (+ n 2)))

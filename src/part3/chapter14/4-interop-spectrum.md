@@ -241,7 +241,7 @@ with the device attached.
 
 (func (map-result A B E)
   :args ((:Result :A :E) result
-         (:function (:A) :B) transform)
+         (:-> (:A) :B) transform)
   :returns (:Result :B :E)
   :body
   (match result
@@ -275,6 +275,11 @@ to the input of the callback and carries the same error type through.
 Writing `:number` on a callback can't validate a device. And knowing
 what a callback returns tells us nothing about which other objects
 it might change.
+
+The exact callback type `(:-> (:A) :B)` lists the inputs and then
+the result. `(:function (:A) :B)` is an equal spelling. Existing
+annotations can stay as they are. A bare `:function` promises only
+callability. The named function still uses `:returns`.
 
 ### Check an ordinary foreign result
 
