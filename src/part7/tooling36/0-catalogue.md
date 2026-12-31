@@ -111,4 +111,3 @@ path. With `buildPolicy: "existing"`, rebuilding after source changes is the
 author's responsibility; the output check is not a source-freshness guarantee.
 Providers are foreground children, not arbitrary process-tree supervisors;
 Lykn makes no promise to clean up every descendant a provider might start.
-

@@ -7,7 +7,7 @@ Use `lykn lint` and `lykn fmt` for Lykn source. Generated JavaScript belongs to 
 - Framework-specific JavaScript plugins: React, Vue, Angular, and their cousins in increasingly elaborate hats
 - Organizational standards that already require ESLint
 - Custom JavaScript lint rules Deno does not support
-- Very large generated or hand-written JS codebases where Biome's speed matters
+- Very large separately maintained JavaScript codebases where Biome's speed matters
 
 <a id="eslint-for-lykn-output"></a>
 

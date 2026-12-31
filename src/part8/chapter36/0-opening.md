@@ -6,4 +6,4 @@ The knights set out from Camelot. Their mission: build a CLI tool in Lykn that c
 
 "Like a command-line utility, apparently."
 
-They open their editor. The terminal awaits. Thirty-three chapters of preparation ride with them.
+They open their editor. The terminal awaits. The preceding lessons ride with them.

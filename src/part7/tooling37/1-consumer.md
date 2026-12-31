@@ -156,4 +156,3 @@ If initial destination acquisition fails because the destination already
 exists, that path remains unchanged and no new project is created. Once the
 creator acquires a new destination directory, a later I/O failure is reported
 and the partial new project is retained.
-

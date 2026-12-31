@@ -176,4 +176,3 @@ the library performs that I/O. The verifier explicitly uses the library's
 files, with the database while inspecting it. This example establishes the
 measured local setup, with a warm cache, and makes no portability or production
 backup guarantee.
-

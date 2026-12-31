@@ -131,4 +131,3 @@ allow a provider to replace a core command. [GitHub CLI extensions](https://cli.
 also provide external commands, protect core command names, and offer
 [`gh extension create`](https://cli.github.com/manual/gh_extension_create)
 as a starter. Lykn's `lykn plugin create` supplies a source-only Lykn project.
-

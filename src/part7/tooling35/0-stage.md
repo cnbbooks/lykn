@@ -115,4 +115,3 @@ member and root bases. Legacy rewritten root prefixes also receive
 matching member aliases for the emitted spelling. Incompatible explicit
 and generated aliases fail before staging. Existing mapped build paths
 and their ancestors must be free of symlinks, including dangling links.
-

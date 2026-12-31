@@ -48,4 +48,3 @@ lykn add npm:lykn-p12-missing-package-261217-cc01@1.0.0
 
 Remove `lykn-p12-missing-package-261217-cc01` and its slash alias from the root
 imports before continuing. Use `lykn plugin add` for a project command.
-

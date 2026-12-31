@@ -127,4 +127,3 @@ lykn run --no-prompt \
   packages/test-plugin/cli.lykn test-command Ada
 cd ../public-consumer
 ```
-

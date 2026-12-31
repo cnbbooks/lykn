@@ -58,4 +58,3 @@ Deno 2.9.6 also has an observed limitation with comma-containing scoped
 permission paths ([deno#37114](https://github.com/denoland/deno/issues/37114)).
 Keep grants narrow and do not work around that limitation by granting a wider
 directory.
-
