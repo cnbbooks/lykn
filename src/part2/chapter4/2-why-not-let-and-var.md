@@ -26,7 +26,7 @@ count = "hello";  // also allowed — no type checking
 
 Reassignment is the mechanism by which state becomes invisible. Once a name can hold different values at different times, every reference to that name requires the reader to trace the execution history to know what it currently contains. The binding has become a variable, and variables — by their nature — resist reasoning.
 
-Surface Lykn's `let` does not reassign its bindings. For JavaScript interoperation, `(kernel:let x 0)` declares a reassignable JavaScript variable in the surrounding JavaScript block. The [surface overview sidebar](../../part1/chapter2/3-the-surface.md#sidebar-a-local-computation-and-a-javascript-variable) compares the two forms, cells, and object references.
+Surface Lykn's `let` does not reassign its bindings. For JavaScript interoperation, `(kernel:let x 0)` declares a reassignable JavaScript variable in the surrounding JavaScript block. The [surface overview sidebar](../../part1/chapter2/3-the-surface.html#local-computation-and-javascript-variable) compares the two forms, cells, and object references.
 
 ### `const`: The Right Idea, Incomplete
 

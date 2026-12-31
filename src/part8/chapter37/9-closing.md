@@ -10,4 +10,4 @@ The Black Knight nods approvingly. "And now?"
 
 "TIS BUT A SCRATCH!"
 
-The final project awaits.
+The final project, shortn-ui in Chapter 44, consumes this server’s API. Keep its port and response shapes in view as the browser joins the quest.

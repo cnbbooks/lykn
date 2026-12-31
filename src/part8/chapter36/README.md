@@ -8,3 +8,5 @@
 
 [cover]: ../../images/ch36.png
 [cover-large]: ../../images/ch36.png
+
+The first project takes Markdown at the command line and produces HTML. Follow the parser, renderer and entry point to see how each contributes to mdify.

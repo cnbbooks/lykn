@@ -464,7 +464,7 @@ actual arguments. The caller can then cover both `Receipt:Issued` and
 A foreign declaration can describe a similar result. Its return annotation
 alone supplies no proof of the owner or type argument. Keep an explicit
 fallback for unknown values and validate the fields before using them.
-The [module lesson](../../part3/chapter16/6-module-design.html#a-verified-helper) stages the
+The [module lesson](../../part3/chapter16/6-module-design.html#verified-helper) stages the
 verified call and shows how to remove an arm to observe the diagnostic.
 
 Try a value whose fields look familiar.

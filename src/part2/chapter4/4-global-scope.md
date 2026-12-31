@@ -13,7 +13,7 @@ Top-level `bind` forms in a Lykn program are module-scoped, not global. They're 
 
 In JavaScript terms: the compiled `const name = "Duncan"` at the top of a module is scoped to that module. It's not `globalThis.name`. It's not `window.name`. It's just a local constant that happens to be at the top level.
 
-Several related module-scope binds can turn a small calculation into module-wide state. If their names are used only by one computation, keep them in a local `let` as in the invoice example in [Naming Values That Belong Here](1-bind.md). A wider scope is justified when separate module functions share those values, as these two exports do:
+Several related module-scope binds can turn a small calculation into module-wide state. If their names are used only by one computation, keep them in a local `let` as in the invoice example in [Naming Values That Belong Here](1-bind.html). A wider scope is justified when separate module functions share those values, as these two exports do:
 
 ```lisp
 (exports total-with-tax tax-amount)

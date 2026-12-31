@@ -148,6 +148,8 @@ pattern and repeat the check. The compiler knows which cases belong to
 this owner. It still needs separate evidence about what an arbitrary
 imported function returns.
 
+<a id="receipt-two-names"></a>
+
 ### One receipt, two names
 
 A billing module calls a receipt a bill. If it forwards the original
@@ -276,6 +278,8 @@ to their definitions. `Bill` still comes from `receipt.js`, while
 `Other` comes from `other.js`. Renaming the import cannot make those
 two installations share a type.
 
+<a id="frozen-case-module-boundary"></a>
+
 ### A frozen case crosses a module boundary
 
 The compiler can also write a separate package for a single exported
@@ -314,7 +318,7 @@ Try adding `before.count = 4`. The TypeScript checker reports that
 Its attempt to replace the field fails at runtime: for example,
 `Reflect.set(before, "count", 4)` returns `false`. A field that holds
 an object still shares that object with other references, as the
-[reading experiment](../chapter14/4-interop-spectrum.html#try-a-frozen-outer-reading)
+[reading experiment](../chapter14/4-interop-spectrum.html#frozen-outer-reading)
 shows.
 
 Both the separate package and ordinary compilation use v2 names for
@@ -325,9 +329,11 @@ copy evaluates a new owner. The standalone package exercises the JS
 and TypeScript boundary. Use a source manifest when a Lykn consumer
 needs verified type information.
 
+<a id="verified-helper"></a>
+
 ### A verified helper
 
-The [previous receipt definition](#one-receipt-two-names) gives us
+The [previous receipt definition](#receipt-two-names) gives us
 `Receipt<T>` with an issued case and a pending case. Can a helper choose
 between them while the caller still matches the result exhaustively? The
 resolved-module route checks the helper's source and the arguments at each
@@ -472,7 +478,7 @@ Its `mod.lykn` can import the binding explicitly.
 
 When you stage the workspace, the member's generated config maps
 `helper` to `./answer.js`. A root mapping is appropriate for an edge
-between members. See [Portable workspace staging](../../part6/chapter31/5-deployment.html)
+between members. See [Portable workspace staging](../../part7/tooling35/2-portable-workspace.html)
 for a complete layout and relocation commands.
 
 ### Module names and package paths
@@ -491,8 +497,7 @@ selects the helper. A private module can still be imported relatively inside
 the package. Its JavaScript can travel with the package while the package's
 public paths prevent consumers from importing it by package subpath.
 `lykn dist` maps the declared source paths to their JavaScript outputs.
-See [Deployment patterns](../../part6/chapter31/5-deployment.html) under
-Local package payloads for a complete producer and consumer.
+See [Local package payloads](../../part7/tooling35/3-local-payloads.html) in Chapter 35 for a complete producer and consumer.
 
 ### Keep macro entry points explicit
 

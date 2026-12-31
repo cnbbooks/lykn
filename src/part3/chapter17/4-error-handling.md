@@ -77,7 +77,7 @@ If you can enumerate the failure modes, return `Result`. If you can't, let the e
 
 ### Filesystem and JSON failures
 
-The [JSON file example](../../part5/chapter25/2-json.md) reads and parses
+The [JSON file example](../../part5/chapter25/2-json.html) reads and parses
 before writing a distinct destination. A missing file or denied Deno
 permission is a host error. Invalid JSON produces a `SyntaxError` during
 parsing. The example adds both paths to the error and retains the original

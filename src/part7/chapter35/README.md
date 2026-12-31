@@ -8,3 +8,5 @@
 
 [cover]: ../../images/ch35.png
 [cover-large]: ../../images/ch35.png
+
+The compiler’s design raises a broader question. Which decisions belong in a language, and which are inherited from the platform it runs on?

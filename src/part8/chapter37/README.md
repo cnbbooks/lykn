@@ -8,3 +8,5 @@
 
 [cover]: ../../images/ch37.png
 [cover-large]: ../../images/ch37.png
+
+A URL shortener needs an HTTP interface and somewhere to keep its mappings. Follow shortn from its data model through storage and route handling.

@@ -66,7 +66,7 @@ Lykn's `type` constructors produce tagged objects: `{ tag: "Ok", value: 42 }`. T
 ### Increment a JSON file
 
 After staging the optional filesystem companion as described in
-[File System Access](../../part6/chapter28/3-file-system.md), the source
+[File System Access](../../part6/chapter28/3-file-system.html), the source
 checkout's `examples/surface/increment-json-sync.lykn` reads a source
 object, validates its finite numeric `n`, increments it and writes a
 separate destination. Other keys are preserved. Use distinct paths.

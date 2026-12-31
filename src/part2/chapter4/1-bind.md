@@ -1,7 +1,7 @@
 ## `bind`: Naming Values That Belong Here
 
 Most values need a name in the surrounding scope. Lykn uses `bind` for that job. When several related names belong only to one computation, surface `let` gives them a smaller lexical home. Both forms create immutable bindings; `let` also keeps its body and local names together.
-See [the `let` sidebar in the surface overview](../../part1/chapter2/3-the-surface.md#sidebar-a-local-computation-and-a-javascript-variable) for the comparison with `kernel:let`, cells, and object references.
+See [the `let` sidebar in the surface overview](../../part1/chapter2/3-the-surface.html#local-computation-and-javascript-variable) for the comparison with `kernel:let`, cells, and object references.
 
 ### The Basics
 
@@ -83,7 +83,7 @@ A typed entry uses `:type name initializer`, as in `(let (:number count 42) coun
 
 An algebraic data type (ADT) names a set of cases, and each case may have its
 own fields. `Delivery` is an ADT with a `Collected` case and a `Shipped` case.
-See [matching on an ADT](../../part2/chapter10/6-match-expression.md) for
+See [matching on an ADT](../../part2/chapter10/6-match-expression.html) for
 the match details.
 
 An immutable binding can carry the identity of a locally constructed value

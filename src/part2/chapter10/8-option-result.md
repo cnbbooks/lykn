@@ -448,8 +448,8 @@ the original still reads zero.
 
 Try replacing the first `Reflect:set` call with `(set! recorded:value replacement)`.
 The compiler can trace the field to its constructor and reject the
-write. Now [try an ordinary object inside a case](../../part3/chapter14/4-interop-spectrum.html#try-a-frozen-outer-reading).
-Its contents can still change. [Chapter 16](../../part3/chapter16/6-module-design.html#a-frozen-case-crosses-a-module-boundary)
+write. Now [try an ordinary object inside a case](../../part3/chapter14/4-interop-spectrum.html#frozen-outer-reading).
+Its contents can still change. [Chapter 16](../../part3/chapter16/6-module-design.html#frozen-case-module-boundary)
 shows what a caller in a separate module sees.
 
 ### A copied tag still needs a fallback
@@ -506,6 +506,8 @@ the scales.
 And the missing customer? The question tells us whether we were looking
 for a customer or a weight. A type parameter lets us write that down
 even in the case that carries no value.
+
+<a id="applied-result-match"></a>
 
 ### Match an applied result locally
 

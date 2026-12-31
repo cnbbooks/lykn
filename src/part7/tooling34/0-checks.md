@@ -1,6 +1,6 @@
 ## What the fence proves
 
-The [Markdown testing lesson](../../part6/chapter29/6-markdown-testing.html) introduces the fence annotations. The [CI documentation check](../../part6/chapter31/4-docs-ci.html) places them in the pipeline.
+The [Chapter 29 introduction](../../part6/chapter29/6-documentation-intro.html) introduces the Book gate. The detailed lesson follows here. The [CI documentation check](../../part6/chapter31/4-docs-ci.html) places them in the pipeline.
 
 Run the edition’s visible gate from the Book root.
 

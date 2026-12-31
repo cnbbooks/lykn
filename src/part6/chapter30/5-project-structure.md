@@ -92,7 +92,7 @@ generated root config, with local targets mapped to their owning staged
 outputs. Explicit `nodeModulesDir` policy travels with that config. The
 development overlay and unrelated root settings do not travel. Keep the
 entire staged workspace together when running the
-[Portable workspace staging](../chapter31/5-deployment.html) example.
+[Portable workspace staging](../../part7/tooling35/2-portable-workspace.html) example.
 Each member's raw imports travel to its generated `deno.json` at the
 member's base. A local target must resolve to a live output owned by that
 member. A `.lykn` or `.lyk` target becomes its `.js` output, and an

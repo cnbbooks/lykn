@@ -19,7 +19,7 @@ files and their unminified development versions in `dist/`.
 ### When a browser needs imported types
 
 Suppose you're building an editor for the
-[receipt example](../../part3/chapter16/6-module-design.html#one-receipt-two-names).
+[receipt example](../../part3/chapter16/6-module-design.html#receipt-two-names).
 You want to check the assignment to `invoice` as the author types,
 without running the program. Use the experimental ES module entry
 `@lykn/browser/modules` in a workspace that resolves the package, or

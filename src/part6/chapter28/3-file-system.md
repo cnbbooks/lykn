@@ -112,4 +112,4 @@ in that same checkout. Use distinct input and output paths.
 
 The destination must be absent. Permission denial and an existing
 destination remain observable host errors. For a structured text example,
-see [JSON](../../part5/chapter25/2-json.md).
+see [JSON](../../part5/chapter25/2-json.html).

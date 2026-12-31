@@ -8,3 +8,5 @@
 
 [cover]: ../../images/ch32.png
 [cover-large]: ../../images/ch32.png
+
+The kernel compiler turns a reader tree into JavaScript. Follow the reader, dispatch table and printer to see how little machinery the kernel needs.

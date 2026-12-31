@@ -28,7 +28,7 @@ from names that happen to appear in the arms.
 
 For a generic local type, a proved application can also give each selected
 field its concrete type inside that arm. See [Match an applied result
-locally](8-option-result.html#match-an-applied-result-locally) for the shipping
+locally](8-option-result.html#applied-result-match) for the shipping
 desk's zero reading, missing measurement, and failed read.
 
 In this repository, `project.json` maps `@lykn/consl` to the generated package

@@ -110,7 +110,7 @@ the first circle still sees its original radius.
 
 Freezing is shallow. If a field contains a measurement object, the
 field always points to that object. Someone with another reference
-can still change the measurement. [Try this with a reading](../../part3/chapter14/4-interop-spectrum.html#try-a-frozen-outer-reading).
+can still change the measurement. [Try this with a reading](../../part3/chapter14/4-interop-spectrum.html#frozen-outer-reading).
 
 **Constructors are values.** With the concrete `Option` above, you can
 pass `Option:Some` to `map`. The expression `(items:map Option:Some)` wraps

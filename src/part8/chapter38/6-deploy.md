@@ -93,7 +93,7 @@ host. For ordinary workspace builds use `lykn build`, and for package payload
 staging use `lykn dist`. The `build --browser` branch builds Lykn's own compiler
 bundle and does not build this application. See
 [Chapter 31](../../part7/tooling31/2-commands.html) for the file compiler and
-[Portable workspace staging](../../part6/chapter31/5-deployment.html) for
+[Portable workspace staging](../../part7/tooling35/2-portable-workspace.html) for
 workspace configuration.
 
 ### Local deployment controls

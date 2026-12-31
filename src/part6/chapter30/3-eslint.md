@@ -1,6 +1,6 @@
 ## External Linters: When You Need Them
 
-Deno's built-in tools and `lykn lint` are the default. ESLint and Biome are optional tools for projects with specific JavaScript-side needs.
+Use `lykn lint` and `lykn fmt` for Lykn source. Generated JavaScript belongs to the compiler. ESLint and Biome can serve separately maintained JavaScript with specific needs.
 
 ### When to Reach for External Linters
 
@@ -9,7 +9,7 @@ Deno's built-in tools and `lykn lint` are the default. ESLint and Biome are opti
 - Custom JavaScript lint rules Deno does not support
 - Very large generated or hand-written JS codebases where Biome's speed matters
 
-### ESLint for Lykn Output
+### ESLint for separately maintained JavaScript
 
 Flat config (`eslint.config.js`):
 
@@ -26,12 +26,12 @@ export default [
 ];
 ```
 
-The `"smart"` option for `eqeqeq` allows `== null` while enforcing `===` elsewhere. That matters because Lykn intentionally emits nullish checks in a few places where JavaScript's loose-null idiom is the correct spell.
+The `"smart"` option for `eqeqeq` allows `== null` while enforcing `===` elsewhere. This can be useful in hand-written JavaScript that deliberately uses a loose null check.
 
 ### Biome
 
-Biome is a fast standalone formatter and linter. Use it if your project already standardizes on Biome or needs one binary outside Deno's toolchain. For ordinary Lykn projects, start with `lykn lint`, `lykn fmt`, `deno lint`, and `deno fmt`.
+Biome is a fast standalone formatter and linter. Use it if your project already standardizes on Biome or needs one binary outside Deno's toolchain. For Lykn source, use `lykn lint` and `lykn fmt`. Use JavaScript tools for separately maintained JavaScript.
 
 ### The Recommendation
 
-Do not start by installing a second linting ecosystem. Start with Lykn's source linter and Deno's built-ins. Add ESLint or Biome when a concrete JavaScript requirement appears, and keep generated `target/lykn/` output out of source-style policy unless that policy is intentionally about compiler output.
+Start with Lykn's source linter and formatter. Add ESLint or Biome when separately maintained JavaScript has a concrete requirement. Keep generated `target/lykn/` output outside source-style policy.

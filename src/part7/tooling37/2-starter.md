@@ -46,3 +46,5 @@ frozen lock. After a successful run, `lykn test -- --cached-only --frozen`
 replays the runtime with its cache and lock. Macro acquisition and compilation
 can still need their own dependencies.
 
+The tooling is in place. Next, follow the source through the kernel and surface compilers to see how those commands turn Lykn into JavaScript.
+

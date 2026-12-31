@@ -37,7 +37,7 @@ and analysis policies can still differ by route.
 
 ### What reaches the application?
 
-The [receipt counter](../../part3/chapter16/6-module-design.html#a-verified-helper)
+The [receipt counter](../../part3/chapter16/6-module-design.html#verified-helper)
 uses the same helper with a string and a number. Both calls share one
 emitted constructor. Using another type at a call site does not
 add another copy of the constructor to the program.

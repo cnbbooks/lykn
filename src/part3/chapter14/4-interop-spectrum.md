@@ -45,6 +45,8 @@ saved 23
 Both `device` and `scale` refer to the same ordinary object. The
 constructor stored the number 23. What if we store the object itself?
 
+<a id="frozen-outer-reading"></a>
+
 ### Try a frozen-outer reading
 
 Save this program as `reading.lykn` in a Lykn project. For a standalone
@@ -95,7 +97,7 @@ measurement. The same outer freeze applies when runtime assertions are
 stripped.
 
 To follow a frozen case into a separate JavaScript or TypeScript module,
-try [the exported producer experiment](../chapter16/6-module-design.html#a-frozen-case-crosses-a-module-boundary).
+try [the exported producer experiment](../chapter16/6-module-design.html#frozen-case-module-boundary).
 It compares the declaration's readonly field with the behavior of the
 actual exported factory.
 

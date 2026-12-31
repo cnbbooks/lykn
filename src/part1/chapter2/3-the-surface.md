@@ -6,6 +6,8 @@ The surface is the Department of Functional Safety. Its job is to make it diffic
 
 Surface bindings are immutable. A single `bind` names one value in the surrounding scope; grouped `bind` introduces related names there in sequence. Surface `let` groups related local bindings around a body and returns its final form. Use `bind` when later sibling forms need the name, `let` when the names only support one computation, and a `cell` when a referenced value must change over time.
 
+<a id="local-computation-and-javascript-variable"></a>
+
 ### Sidebar: A local computation and a JavaScript variable
 
 Surface `let` gives several related immutable names a private lexical body. Here the local `count` shadows the outer one only inside that body; the final form is the result.
