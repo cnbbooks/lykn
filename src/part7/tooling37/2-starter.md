@@ -1,4 +1,4 @@
-### A generated provider's four tests
+## A generated provider's four tests
 
 In an existing directory, create a new child and run its own project commands.
 The destination must be absent.

@@ -1,4 +1,4 @@
-### `lykn dist` / `lykn publish`
+## `lykn dist` / `lykn publish`
 
 ```sh
 lykn dist

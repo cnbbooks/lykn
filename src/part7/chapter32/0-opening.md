@@ -4,7 +4,7 @@
 
 "In this picture there is a kernel compiler. It has been compiling Lykn code since Chapter 1. Can you see it?"
 
-No. You cannot. The reader has been using it for twenty-nine chapters without once needing to think about it. It reads s-expressions, produces JavaScript, and disappears. No runtime artifacts. No evidence it was ever there.
+No. You cannot. The reader has been using it since Chapter 1 without once needing to think about it. It reads s-expressions, produces JavaScript, and disappears. No runtime artifacts. No evidence it was ever there.
 
 "Mr. Kernel Compiler, would you stand up please?"
 

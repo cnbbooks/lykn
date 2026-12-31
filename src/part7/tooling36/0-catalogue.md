@@ -1,4 +1,4 @@
-### Add an existing plugin
+## Add an existing plugin
 
 You can try a published command before making one. Start with a separate
 consumer project, then ask the installer to show the proposed registration:

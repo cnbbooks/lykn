@@ -1,4 +1,4 @@
-### Make an ordinary provider
+## Make an ordinary provider
 
 Continue in the `public-consumer` project created and used above. The bundled
 generator creates the provider beside that consumer; the next commands are
@@ -43,7 +43,7 @@ checking access and resolution. Review and commit the child's actual
 `deno.lock` after resolving dependencies. The testing macros emit Deno tests
 and an assert import. The test compiler's evaluator uses its own configuration
 and frozen lock. Macro acquisition separately resolves and caches source and
-may need registry access. See [Running Tests](../../part6/chapter29/7-running-tests.html)
+may need registry access. See [Provider starter](../../part7/tooling37/2-starter.html)
 for the complete starter test and warm runtime replay.
 
 `mod.lykn` is the pure library surface. Its typed `greet` function returns a

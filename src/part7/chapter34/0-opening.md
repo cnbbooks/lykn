@@ -12,4 +12,4 @@ The page updates.
 
 "In the browser."
 
-The parentheses have arrived. The book's title — thirty-two chapters in the making — is justified.
+The parentheses have found their way into the browser.

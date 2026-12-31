@@ -1,4 +1,4 @@
-### Share only when you mean to
+## Share only when you mean to
 
 Local source use needs no registry. If you choose to share a provider, choose a
 JSR namespace you own, keep its root import pin exact, and select a public

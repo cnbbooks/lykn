@@ -107,7 +107,7 @@ lykn fmt -w packages/my-app/*.lykn test/*.lykn
 lykn lint packages/my-app test
 ```
 
-`lykn lint` is a Lykn-source linter. It does not replace `deno lint` for generated or hand-written JavaScript, and `deno lint` does not replace it for source-language traps.
+Use `lykn lint` and `lykn fmt` for Lykn source. Generated JavaScript is compiler-owned. Use external JavaScript tools such as `deno lint` for separately maintained JavaScript.
 
 
 ### One executable, two sorts of work

@@ -8,7 +8,7 @@ Run the edition’s visible gate from the Book root.
 lykn test --docs src --fence lisp
 ```
 
-A bare fence checks compilation. Inspect the reported skips and failures. The generated provider example in [Running Tests](../../part6/chapter29/7-running-tests.html) has a project context that the standalone Book lacks. Run the generated tests there to check their assertions.
+A bare fence checks compilation. Inspect the reported skips and failures. The generated provider example in [Provider starter](../../part7/tooling37/2-starter.html) has a project context that the standalone Book lacks. Run the generated tests there to check their assertions.
 
 ## Reference pages
 

@@ -4,7 +4,16 @@
 
 ### A project and its tests
 
-Run the tests in the project that owns their imports. The [provider starter](../../part7/tooling37/2-starter.html) shows a complete generated test file and its four checks. The Book checkout lacks the provider’s `testing` import mapping, so the standalone fence remains a visible failing control. The compiler checkout and generated project provide separate contexts for checking it.
+Run tests in the project that owns their imports. In a fresh directory, create an ordinary project and run its starter tests. The scaffold supplies the project configuration, package and test files.
+
+```sh
+lykn new testing-demo
+cd testing-demo
+lykn build
+lykn test
+```
+
+The test runner reports the generated test results. Inspect `test/mod_test.lykn` and `project.json` to see the test and its imports. The [provider starter](../../part7/tooling37/2-starter.html) later shows a separate four-test example in its own project context.
 
 ### The Commands
 

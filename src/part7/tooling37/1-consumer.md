@@ -1,4 +1,4 @@
-### Give the consumer the switch
+## Give the consumer the switch
 
 The first provider revision reads its greeting asset only. From the existing
 `public-consumer` root, add it as a local command; the installer writes the
