@@ -9,6 +9,8 @@ Use `lykn lint` and `lykn fmt` for Lykn source. Generated JavaScript belongs to 
 - Custom JavaScript lint rules Deno does not support
 - Very large generated or hand-written JS codebases where Biome's speed matters
 
+<a id="eslint-for-lykn-output"></a>
+
 ### ESLint for separately maintained JavaScript
 
 Flat config (`eslint.config.js`):
