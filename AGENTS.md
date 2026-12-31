@@ -8,30 +8,57 @@ The Lykn Book — *And Now for Something Completely Parenthetical: A Lisp
 Flavoured JavaScript*. An mdBook project; content in `src/`, published to
 <https://cnbbooks.github.io/lykn/>.
 
-## ⚠ Planning lives in the `lang` repo — do not create a planning tree here
+## Resources for writing and maintaining the Book
 
-The book's 0.6.0 edition is **arc16 of the lykn language project**, and it
-**gates the 0.6.0 release** (operator decision, 2026-07-24). Its plan-of-record
-is therefore in the language repo, not here:
+Load `collaboration-framework` from the session’s skill catalog for ongoing
+work. Choose the other resources according to the task.
 
-- **`/Users/oubiwann/lab/lykn/lang/.worktrees/planning/project02-language-toolchain-alignment/arc16-book-0.6.0-edition/`**
-  — the arc plan, its slices, close reports, and source material (the drift
-  inventory, the 0.6.0 kickoff thread, the fence-wiring spec, and the
-  dogfooding friction log).
-- **`/Users/oubiwann/lab/lykn/lang/.worktrees/planning/backlog/discoveries.md`**
-  — the Discovery Register. Book findings are `D-...` rows in the
-  `Book (arc16)` section. Read `backlog/README.md` there for the protocol
-  **and the routing rule**.
+- Before writing or revising chapters, read
+  `~/lab/lykn/book-writers-guide/authoring-guide.md` for the Book’s voice,
+  chapter structure and example verification. This guide lives in the
+  separate `lykn-writers-guide` repository.
+- For Lykn examples, use `skills/lykn/SKILL.md` and `docs/guides/` in the
+  language worktree for the edition you’re teaching. For 0.6.x, start at
+  `~/lab/lykn/lang/.worktrees/0.6.x/skills/lykn/SKILL.md`. This supersedes
+  the older skill path in the authoring guide.
+- For Rust work, load `rust-guidelines`. For JavaScript or Deno work, load
+  `javascript-deno-guidelines`. Look up both by name in the skill catalog.
 
-Layout confirmed with the operator 2026-07-25, per
-`collaboration-framework/docs/PROJECT-MANAGEMENT.md` Part VI. **Split by
-design:** the *plan* lives with the project that gates on it; the *content*
-lives here. Do not create `docs/design-vX.Y/` in this repo, and do not route
-work to "the Book project" — that phantom owner is `D-2607-8HTN`, the finding
-that cost this book three cold months.
+## Where to plan work
 
-`design/docs/{05-active,06-final}/` is an empty odm skeleton for design
-decisions. It is **not** a planning tree; leave it alone unless promoting a DD.
+Plan new chapters, corrections, illustrations and reorganisation on the
+Book repository’s `planning` branch. Start at `.worktrees/planning/README.md`
+in the main Book checkout. Use the collaboration framework’s project, arc,
+slice and ledger conventions. Edit the manuscript in a Book source worktree.
+Keep the orphan planning history separate from source.
+
+The repository delivering each change owns its plan.
+
+- Language changes and tools shipped with Lykn belong in `lang`.
+- A tool maintained in another repository owns its own changes there.
+  For example, a separately maintained `lykndoc` would plan its generator
+  work in its own repository.
+- Plan official integration of a third-party tool in `lang`. If integration
+  needs upstream changes, link the integration project to the upstream
+  project and verify both sides separately.
+
+When a lesson exposes a missing capability, record the exact reader task and
+resume point in the Book ledger. Pause the affected authoring, follow the
+change to its owning repository, then replay the task with the delivered
+version before resuming in order.
+
+### Historical edition work
+
+The 0.6.0 edition gated a language release. Its closed record stays on
+`lang`’s `planning` branch under
+`project02-language-toolchain-alignment/arc16-book-0.6.0-edition/`.
+Retain its evidence, existing release obligations and discovery IDs.
+This edition-specific arrangement also explains older routing language in
+the writers’ guide. Use the ownership rules above for new work.
+
+Reserve `design/docs/{05-active,06-final}/` for promoted design decisions.
+Keep durable plans on the planning branch. The historical lost handoff
+`D-2607-8HTN` explains why a destination needs a real tracked record.
 
 ## Instruction file convention
 
@@ -56,20 +83,17 @@ Linguist submission is deferred to 0.7.0+. The 0.6.0 book-fence gate is now:
 /Users/oubiwann/lab/lykn/lang/.worktrees/0.6.x/bin/lykn test --docs src --fence lisp
 ```
 
-Use `--fence lisp --fence lykn` for a mixed-tag sweep. The current whole-book
-gate is expected to fail on stale examples; that is routing input for lang
-arc16 follow-up slices, not permission to edit around language/tooling defects
-in prose.
-
-Do not treat `deno test test/book/` as a universal book gate. For targeted
-examples, use the release-worktree `lykn` wrapper commands and record failures
-or coverage gaps in the language repo close/discovery artifacts.
+Use `--fence lisp --fence lykn` for a mixed-tag sweep. Record actual
+pass, fail and skip counts in the Book slice. Run complete examples with
+the release-worktree `lykn` wrappers and check the promised output.
+A successful fence check alone cannot establish runtime behaviour.
+Do not treat `deno test test/book/` as a universal Book gate.
 
 ## Current 0.6.0 authoring truth
 
 - Lykn-owned workflows use `lykn` wrappers (`lykn check`, `lykn test`,
-  `lykn lint`, `lykn build`, `lykn run`, `lykn dist`, `lykn publish`) unless a
-  passage is specifically teaching Deno itself.
+  `lykn fmt`, `lykn lint`, `lykn build`, `lykn run`, `lykn dist`, `lykn publish`)
+  unless a passage is specifically teaching Deno itself.
 - Prefer top-level `(exports ...)` forms for module exports. Inline export
   wrappers remain compatibility syntax, not the preferred teaching surface.
 - Use `bind` for names that belong to the surrounding scope. Use surface
@@ -91,10 +115,12 @@ or coverage gaps in the language repo close/discovery artifacts.
 
 ## Defect routing
 
-Book review is expected to surface language, tooling, and DevX defects. Do not
-normalize those defects away in prose. Add or update the relevant Discovery
-Register row in the language repo and route the finding to a new slice or an
-explicit deferral before relying on prose as the only fix.
+Keep editorial corrections in Book planning. For language or shipped tooling
+defects, read `backlog/README.md` on the language planning branch and record
+the finding in its `backlog/discoveries.md`. Follow the upstream project’s
+process for other tools. Keep the Book’s dependency open until the destination
+exists and contains the finding. Preserve failures and avoid teaching a
+workaround as the intended behaviour.
 
 ## Tools
 

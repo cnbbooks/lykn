@@ -6,3 +6,5 @@
 /.claude*
 /workbench
 .DS_Store
+
+/.worktrees/
