@@ -85,5 +85,5 @@ This is the idiomatic "named parameters" pattern — the caller passes `(obj :ke
 The object is an ordinary runtime argument. A macro library can also
 define its own compile-time keyword syntax. Such a macro receives raw
 forms and may validate a declared schema before producing code. See
-Chapter 33 for a staged example. Ordinary function calls acquire no
+Chapter 39 for a staged example. Ordinary function calls acquire no
 additional keyword-pair rules.

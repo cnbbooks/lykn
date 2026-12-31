@@ -69,7 +69,7 @@ allowed in a formal initializer.
 
 Macros can produce an `await` form. Its context is the place where the
 expanded form executes. A macro does not make its caller async automatically.
-See Chapter 33 for expansion and module visibility.
+See Chapter 39 for expansion and module visibility.
 
 ### Top-Level Await
 

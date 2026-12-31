@@ -1,6 +1,6 @@
 ## The Project: `shortn-ui`
 
-A web interface for the `shortn` URL shortener (Ch 37).
+A web interface for the `shortn` URL shortener (Ch 43).
 
 ### Features
 

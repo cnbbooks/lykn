@@ -8,7 +8,7 @@ The kernel compiler has stood up and been seen. It's ~2,000 lines total — a re
 
 "Where's the type system?"
 
-"Chapter 31."
+"Chapter 39."
 
 Mr. Kernel Compiler sits back down. It has learned the second lesson of Not Being Seen: don't be bigger than you need to be.
 

@@ -30,4 +30,4 @@
 (Deno:serve (obj :port 8080) route-request)
 ```
 
-Static routes first (exact path match), dynamic routes second (regex matching for `:code` parameters), 404 fallback. CORS preflight handled explicitly for the browser app in Chapter 36.
+Static routes first (exact path match), dynamic routes second (regex matching for `:code` parameters), 404 fallback. CORS preflight handled explicitly for the browser app in Chapter 44.

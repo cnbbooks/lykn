@@ -27,7 +27,7 @@ Lykn projects use workspaces by default — each package lives under `packages/`
 
 ### Adding a library from a member
 
-In the `add-example` project from the CLI lesson in this chapter, run the
+In the `add-example` project from the [library lesson](../../part7/tooling32/1-add.html), run the
 following from the project root. The nested directory belongs to the same
 workspace.
 
@@ -78,7 +78,7 @@ runtime and tooling packages also include root external npm defaults in
 their generated metadata. A member's exact alias key wins before dependency
 identities are normalized. Root local mappings do not create npm dependencies.
 
-The [CLI lesson](4-lykn-cli.html) shows a complete producer and relocated
+The [Dependency metadata lesson](../../part7/tooling35/1-metadata.html) shows a complete producer and relocated
 consumer using `generator` as the source alias under Inspecting npm
 dependency metadata.
 

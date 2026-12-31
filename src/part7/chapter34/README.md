@@ -1,4 +1,6 @@
-# Chapter 34: The Browser Shim
+# Chapter 40: The Browser Shim
+
+<a id="chapter-34-the-browser-shim"></a>
 
 [![][cover]][cover-large]
 

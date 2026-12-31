@@ -12,6 +12,6 @@
 
 "ESTree."
 
-Part VII is complete. The compiler has been seen — the kernel, the surface, the browser shim, and the design philosophy that connects them. The reader knows how Lykn works, why it was built, and what it inherited.
+Part VIII is complete. The compiler has been seen — the kernel, the surface, the browser shim, and the design philosophy that connects them. The reader knows how Lykn works, why it was built, and what it inherited.
 
 The parentheses close. The book continues — but the language is complete.

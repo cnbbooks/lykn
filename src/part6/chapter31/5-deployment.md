@@ -10,7 +10,7 @@ Deno can compile JavaScript to a self-contained binary. No Deno installation req
 deno compile --allow-read --output mdify target/lykn/build/mdify/mod.js
 ```
 
-The reader will build exactly this in Ch 36 — a Markdown-to-HTML converter called `mdify`. The compiled binary includes the Deno runtime, so it runs anywhere without dependencies.
+The reader will build exactly this in Ch 42 — a Markdown-to-HTML converter called `mdify`. The compiled binary includes the Deno runtime, so it runs anywhere without dependencies.
 
 ### Server
 
@@ -24,11 +24,11 @@ deployctl deploy --project=shortn target/lykn/build/shortn/mod.js
 deno run --allow-net --allow-read target/lykn/build/shortn/mod.js
 ```
 
-The reader will build this in Ch 37 — a URL shortener called `shortn`. The deployment is the same as any Deno server deployment, because the compiled output is the same as any Deno server code.
+The reader will build this in Ch 43 — a URL shortener called `shortn`. The deployment is the same as any Deno server deployment, because the compiled output is the same as any Deno server code.
 
 ### Browser App
 
-For the complete Chapter 38 deployment example, compile the three files
+For the complete Chapter 44 deployment example, compile the three files
 and copy the HTML as shown in Building for Deployment. From the producer
 directory, copy the whole site to the separate consumer.
 
@@ -39,7 +39,7 @@ cp -R target/site/. ../consumer/target/site/
 
 The copied tree preserves the HTML, relative module imports and accompanying
 declarations. See [Building for Deployment](../../part8/chapter38/6-deploy.html)
-for the explicit file compilation and separate consumer recipe in Chapter 38.
+for the explicit file compilation and separate consumer recipe in Chapter 44.
 Workspace staging carries runtime configuration and serves a different purpose
 from copying a browser's static assets.
 
@@ -124,7 +124,7 @@ to `./part.js`, alongside its original local alias. Copying one package
 alone would lose the root mappings. See
 [Member imports and staged npm metadata](../chapter30/5-project-structure.html)
 for member bases and precedence. Mapped build paths must be free of symlinks.
-For native addons, follow the [native addon recipe](../chapter30/4-lykn-cli.html)
+For native addons, follow the [native addon recipe](../../part7/tooling32/2-native.html)
 for the selected platform library and scoped permissions. Deno may prepare
 cached dependencies in `node_modules` when the policy requires it.
 

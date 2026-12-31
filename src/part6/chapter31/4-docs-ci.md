@@ -14,8 +14,8 @@ The `lykn test --docs` step is the most unusual part of the pipeline. Most proje
 
 **Prose that contradicts the code.** If a paragraph says "this produces an array" but the code example clearly produces an object, no automated test will catch it. That's a human review. The tool verifies *code*, not *claims about code*.
 
-**Runtime behavior.** A bare selected Lykn block is compile-checked only. If the code compiles but does something unexpected at runtime, the test passes. Use `` ```lykn,run `` or `` ```lisp,run `` for examples where runtime correctness matters.
+**Runtime behavior.** A bare selected Lykn block is compile-checked only. If the code compiles but does something unexpected at runtime, the test passes. The current runner compiles `,run` fences without proving execution. Run complete examples separately when runtime correctness matters.
 
 ### The Self-Referential Quality
 
-A healthy Lykn project can test its documentation in CI. This book uses the same mechanism during the 0.6.0 refresh: selected fences are compiled or run, failures are fixed or routed, and the final edition will not rely on hand-waved examples. The reader should see documentation whose code claims have been mechanically checked, which is a higher bar than most technical writing clears, and a lower bar than most technical writing should.
+A healthy Lykn project can test its documentation in CI. The Book’s local 0.6.0 check uses this mechanism. The Book publishing workflow builds mdBook and runs its tooling tests. Add the Lykn docs command to a project workflow when you want that separate gate. The reader should see documentation whose code claims have been mechanically checked, which is a higher bar than most technical writing clears, and a lower bar than most technical writing should.

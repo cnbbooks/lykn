@@ -17,7 +17,7 @@ The reader has now seen `alias` in several contexts:
 (func f :args ((object (alias :any addr (object :string city)))) :body city)
 ```
 
-**Macro import** (Ch 33) — select an exported macro under a local name:
+**Macro import** (Ch 39) — select an exported macro under a local name:
 ```lisp,skip
 (import-macros "./measure.lykn" ((alias increment math:increment)))
 ```

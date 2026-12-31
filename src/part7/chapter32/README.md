@@ -1,4 +1,6 @@
-# Chapter 32: How Lykn Works — The Kernel
+# Chapter 38: How Lykn Works — The Kernel
+
+<a id="chapter-32-how-lykn-works--the-kernel"></a>
 
 [![][cover]][cover-large]
 

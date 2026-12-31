@@ -1,4 +1,6 @@
-## Deno Linting and Formatting
+## Source Formatting and Linting
+
+<a id="deno-linting-and-formatting"></a>
 
 Deno includes a JavaScript linter (`deno lint`) and formatter (`deno fmt`) built in. Lykn adds a source linter of its own.
 
@@ -7,7 +9,7 @@ Deno includes a JavaScript linter (`deno lint`) and formatter (`deno fmt`) built
 ```sh
 lykn lint packages/my-app test     # lint Lykn source for surface-language issues
 lykn build                         # generate JavaScript under target/lykn/build/
-deno lint target/lykn/build/       # optional: lint generated or hand-written JS
+deno lint path/to/handwritten.js  # optional: lint separately maintained JS
 ```
 
 `lykn lint` judges what you wrote before expansion: `require`, unsafe defaults, missing radix arguments, accidental shadowing, method-on-expression traps, and the other source-level patterns from the anti-pattern catalog. `deno lint` judges JavaScript. Both can be useful, but they are not the same tool wearing different hats.
@@ -16,10 +18,10 @@ deno lint target/lykn/build/       # optional: lint generated or hand-written JS
 
 ```sh
 lykn fmt -w packages/my-app/       # format Lykn source
-deno fmt target/lykn/build/        # optional: format generated JS for inspection
+lykn fmt packages/my-app/mod.lykn # preview without writing
 ```
 
-Generated JavaScript is normally disposable. If you format it, do so because you are inspecting or packaging it, not because the project has become a tiny JavaScript monastery with a robe for every semicolon.
+The compiler owns generated JavaScript. Report malformed output to the compiler’s maintainers and keep source formatting under Lykn’s control.
 
 ### Generated Code Patterns
 

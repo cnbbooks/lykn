@@ -1,6 +1,6 @@
 ## Deploy to the BROWSER!
 
-The knights have built a CLI (Ch 36) and a server (Ch 37). The Black Knight, satisfied but never content, demands the final conquest.
+The knights have built a CLI (Ch 42) and a server (Ch 43). The Black Knight, satisfied but never content, demands the final conquest.
 
 "We shall deploy... to the BROWSER!"
 

@@ -92,7 +92,7 @@ relative imports without a consumer import map. Deploy that tree to a static
 host. For ordinary workspace builds use `lykn build`, and for package payload
 staging use `lykn dist`. The `build --browser` branch builds Lykn's own compiler
 bundle and does not build this application. See
-[Chapter 30](../../part6/chapter30/4-lykn-cli.html) for the file compiler and
+[Chapter 31](../../part7/tooling31/2-commands.html) for the file compiler and
 [Portable workspace staging](../../part6/chapter31/5-deployment.html) for
 workspace configuration.
 

@@ -12,6 +12,6 @@ The Knights inspect the pipeline. Syntax checking: present. Compilation: present
 
 The Knights nod. Some demands can only be met by other humans.
 
-Part VI — The Wider World — is complete. The reader has the browser (Ch 27), the server (Ch 28), the test framework (Ch 29), the tooling (Ch 30), and the pipeline (Ch 31). The language has been taught, the platforms covered, the tools assembled, and the workflow automated. A Lykn project can be written, tested, verified, and shipped.
+Part VI — The Wider World — is complete. The reader has the browser (Ch 27), the server (Ch 28), the test framework (Ch 29), and the pipeline (Ch 30). The language has been taught, the platforms covered, the tools assembled, and the workflow automated. A Lykn project can be written, tested, verified, and shipped.
 
 What remains is the compiler itself.

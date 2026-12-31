@@ -1,4 +1,6 @@
-# Chapter 33: How Lykn Works — The Surface Compiler
+# Chapter 39: How Lykn Works — The Surface Compiler
+
+<a id="chapter-33-how-lykn-works--the-surface-compiler"></a>
 
 [![][cover]][cover-large]
 

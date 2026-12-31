@@ -8,4 +8,4 @@ The first grail has been found. It's smaller than expected — a Markdown conver
 
 "Close enough."
 
-Chapter 35 awaits: an HTTP server. The quest continues.
+Chapter 43 awaits: an HTTP server. The quest continues.

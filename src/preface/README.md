@@ -100,7 +100,7 @@ safety features (`bind`, `func`, `type`, `match`, `cell`).
 The surface compiler expands surface forms into kernel forms.
 The kernel compiler emits JavaScript. The reader doesn't need
 to know this — but by the end of the book, they will, because
-Part VII opens the hood and shows the whole pipeline.
+Part VIII opens the hood and shows the whole pipeline.
 
 ---
 

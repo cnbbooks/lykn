@@ -1,4 +1,6 @@
-# Chapter 36: Project — A CLI Tool in Lykn
+# Chapter 42: Project — A CLI Tool in Lykn
+
+<a id="chapter-36-project--a-cli-tool-in-lykn"></a>
 
 [![][cover]][cover-large]
 
